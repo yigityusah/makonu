@@ -213,6 +213,22 @@ input[type='color'] { width: 36px; height: 36px; border: 1px solid var(--line); 
 .chip.on .dot { box-shadow: 0 0 0 2px var(--on-primary); }
 .chip .count { font-family: var(--display); font-size: 0.72rem; opacity: 0.65; }
 .chips.small .chip { padding: 5px 10px; font-size: 0.82rem; }
+/* Optik form baloncukları (doğru cevap / tekrarda şık seçimi) */
+.bubbles { display: flex; gap: 8px; flex-wrap: wrap; }
+.bub { width: 40px; height: 40px; border-radius: 50%; border: 2px solid var(--line); background: var(--raised); color: var(--text); font-family: var(--display); font-weight: 700; font-size: 0.9rem; cursor: pointer; display: grid; place-items: center; padding: 0; transition: transform 0.06s; }
+.bub:active { transform: scale(0.93); }
+.bub.on { background: var(--text); border-color: var(--text); color: var(--bg); }
+.bub.ok { background: var(--success); border-color: var(--success); color: #fff; }
+.bub.bad { background: var(--danger); border-color: var(--danger); color: #fff; }
+.bub.right { border-color: var(--success); color: var(--success); box-shadow: inset 0 0 0 2px var(--success); }
+.bub:disabled { cursor: default; }
+.opts { display: flex; justify-content: space-between; gap: 6px; }
+.opts .bub { width: 54px; height: 54px; font-size: 1.1rem; }
+.verdict { display: flex; align-items: center; justify-content: center; gap: 6px; font-weight: 700; }
+.verdict:empty { display: none; }
+.verdict.ok { color: var(--success); }
+.verdict.bad { color: var(--danger); }
+.sticky-actions.col { flex-direction: column; align-items: stretch; gap: 10px; }
 .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: var(--c, var(--muted)); flex: none; }
 .segmented { display: flex; background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 3px; gap: 2px; }
 .segmented button { flex: 1; min-width: 0; border: none; background: none; padding: 8px 4px; border-radius: 4px; cursor: pointer; font-size: 0.84rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--muted); display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
@@ -236,6 +252,7 @@ input[type='color'] { width: 36px; height: 36px; border: 1px solid var(--line); 
 .qcard-meta { font-size: 0.72rem; color: var(--muted); display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
 .tag { font-size: 0.7rem; font-weight: 600; border: 1px solid var(--line); border-radius: 4px; padding: 0 5px; color: var(--muted); }
 .tag.ok { color: var(--success); border-color: color-mix(in srgb, var(--success) 45%, transparent); }
+.tag.ex { color: var(--text); border-color: var(--text); font-family: var(--display); font-size: 0.62rem; padding: 0 4px; }
 .check { position: absolute; top: 8px; right: 8px; width: 26px; height: 26px; border-radius: 50%; background: var(--primary); color: var(--on-primary); display: flex; align-items: center; justify-content: center; border: 2px solid var(--bg); }
 .empty { text-align: center; padding: 36px 12px; display: flex; flex-direction: column; gap: 12px; align-items: center; color: var(--muted); }
 .empty .i { color: var(--text); opacity: 0.35; }
@@ -594,7 +611,8 @@ function on(type, fn) {
 
 /* ---------------- Ayarlar (cihaza özel, localStorage) ----------------
    API anahtarları sadece bu cihazda kalır, buluta gönderilmez. */
-const DEFAULT_PROMPTS = [
+/** İlk sürümün istemleri: kullanıcı değiştirmediyse yenileriyle değiştirilir. */
+const OLD_PROMPTS_V1 = [
   {
     id: 'coz',
     name: 'Adım adım çöz',
@@ -623,6 +641,97 @@ const DEFAULT_PROMPTS = [
       '{not_satiri}',
   },
 ];
+/*
+  Yapay zekâ istemleri. Kullanılabilen alanlar:
+  {ders} {konu} {konu_tire} {konu_en} {sinav} {kaynak} {kaynak_satiri}
+  {dogru_cevap} {dogru_cevap_satiri} {hata_nedeni} {not} {not_satiri}
+*/
+const DEFAULT_PROMPTS = [
+  {
+    id: 'coz',
+    name: 'Adım adım çöz',
+    text:
+      "Sen YKS'ye hazırlanan bir öğrenciye özel ders veren, ÖSYM soru tarzını çok iyi bilen deneyimli bir {ders} öğretmenisin.\n\n" +
+      'Ekteki görselde {sinav} {ders}{konu_tire} sorusu var.{kaynak_satiri}{dogru_cevap_satiri}{not_satiri}\n\n' +
+      'ÖNCE SORUYU OKU\n' +
+      '1. Soru kökünü, verilen tüm bilgileri ve seçenekleri eksiksiz yaz.\n' +
+      '2. Şekil, grafik ya da tablo varsa her ayrıntıyı tek tek belirt: eksen etiketleri, içi dolu / içi boş noktalar, kesikli yardımcı çizgiler, kesişim noktaları, açı ve uzunluk işaretleri, birimler. Okuyamadığın ya da emin olmadığın bir yer varsa tahmin etme, açıkça söyle.\n' +
+      '3. Kökteki kritik ifadeleri vurgula: "her zaman", "kesinlikle", "olabilir", "en az / en çok", "hangisi değildir" gibi.\n\n' +
+      'ÇÖZ\n' +
+      '4. Sorunun ölçtüğü kazanımı ve kullanacağın temel fikri bir cümleyle söyle.\n' +
+      '5. Adım adım çöz; işlem atlama ve her adımın nedenini kısaca açıkla. Şekilden çıkardığın her bilgiyi gerekçesiyle yaz (örneğin "dolu nokta y ekseni üzerinde olduğu için bu değer x = 0\'da alınıyor").\n' +
+      '6. Öncüllü (I, II, III) sorularda her öncülü ayrı incele. "Her zaman doğru" isteniyorsa ya genel bir gerekçe ver ya da tüm koşulları sağlayan somut bir karşı örnek göster.\n' +
+      '7. Sonucu seçeneklerle karşılaştır, diğer seçeneklerin neden elendiğini kısaca belirt.\n' +
+      '8. Sonucu başka bir yolla ya da yerine koyarak kontrol et.\n\n' +
+      'BİTİR\n' +
+      '- Bu soruda öğrencilerin en sık düştüğü tuzak.\n' +
+      '- Benzer sorular için akılda kalacak tek cümlelik ipucu.\n' +
+      '- En son satırda yalnızca: Cevap: X\n\n' +
+      'Türkçe, sade ve bir lise öğrencisinin anlayacağı dilde yaz.',
+  },
+  {
+    id: 'coz_en',
+    name: 'Detaylı çöz (İngilizce istem)',
+    text:
+      "You are an experienced {ders} teacher preparing a student for Turkey's university entrance exam ({sinav}). You know the ÖSYM question style very well.\n\n" +
+      'The attached image contains a {ders} question{konu_en}.{kaynak_satiri}{dogru_cevap_satiri}{not_satiri}\n\n' +
+      'Read first:\n' +
+      '1. Transcribe the question stem, all given information and every answer choice exactly.\n' +
+      '2. If there is a figure, graph or table, list every detail: axis labels, filled vs. open endpoints, dashed guide lines, intersections, marked angles and lengths, units. If anything is unreadable, say so instead of guessing.\n' +
+      '3. Point out critical wording such as "her zaman" (always), "kesinlikle" (certainly), "olabilir" (can be), "en az / en çok" (minimum / maximum), "hangisi değildir" (which is NOT).\n\n' +
+      'Solve:\n' +
+      '4. State in one sentence the skill being tested and the key idea.\n' +
+      '5. Solve step by step without skipping algebra, and justify every step and every fact you take from the figure.\n' +
+      '6. For statement questions (I, II, III), check each statement separately: give a general argument, or a concrete counterexample that satisfies all given conditions.\n' +
+      '7. Compare with the choices and briefly explain why the other choices fail.\n' +
+      '8. Verify the result another way or by substitution.\n\n' +
+      'Finish with the most common trap in this question and a one-line tip for similar questions.\n\n' +
+      'Write your entire answer in Turkish, in plain language a high-school student understands. The last line must be only: Cevap: X',
+  },
+  {
+    id: 'ipucu',
+    name: 'Sadece ipucu ver',
+    text:
+      'Ekteki {sinav} {ders}{konu_tire} sorusunu kendim çözmek istiyorum. Çözümü ve cevabı SÖYLEME.{not_satiri}\n\n' +
+      '1. Önce soruyu ve şekildeki / grafikteki bilgileri doğru okuduğundan emin ol; soruda neyin istendiğini tek cümleyle yaz.\n' +
+      '2. Bana sadece ilk adımı bulduracak 1-2 yönlendirici soru sor ya da küçük bir ipucu ver (formül hatırlatması, şekilde dikkat etmem gereken ayrıntı gibi).\n' +
+      '3. Ben cevap yazana kadar dur. Takılırsam bir sonraki ipucunu ver; ben "çözümü göster" diyene kadar tam çözümü yazma.',
+  },
+  {
+    id: 'hata',
+    name: 'Hatamı bul',
+    text:
+      'Ekteki {sinav} {ders}{konu_tire} sorusunu yanlış yaptım ya da boş bıraktım.{dogru_cevap_satiri}{not_satiri}\n' +
+      'Kendi işaretlediğim hata nedeni: {hata_nedeni}.\n\n' +
+      '1. Soruyu kısaca ve doğru şekilde çöz.\n' +
+      '2. Bu tür sorularda öğrencilerin yaptığı tipik hataları sırala; notuma ve hata nedenime göre büyük olasılıkla nerede yanıldığımı açıkla.\n' +
+      '3. Aynı hatayı tekrar yapmamam için 3 maddelik bir kontrol listesi ver.\n' +
+      '4. Bu soruda eksik olabilecek bilgimi 3-4 cümleyle özetle.\n\n' +
+      'Türkçe yaz. En son satırda yalnızca: Cevap: X',
+  },
+  {
+    id: 'benzer',
+    name: 'Çöz + benzer soru üret',
+    text:
+      'Ekteki {sinav} {ders}{konu_tire} sorusunu adım adım Türkçe çöz ve doğru cevabı yaz.{dogru_cevap_satiri}{not_satiri}\n\n' +
+      'Ardından aynı kazanımı ölçen, ÖSYM tarzında, zorluğu benzer 3 yeni soru yaz:\n' +
+      '- Her soru 5 seçenekli (A–E) olsun; çeldiriciler öğrencilerin tipik hatalarından gelsin.\n' +
+      '- Sorular birebir kopya olmasın: sayıları, durumu ya da soru kökünü değiştir.\n' +
+      '- Şekil gerekiyorsa şekli kelimelerle net biçimde tarif et.\n\n' +
+      'Yeni soruların cevaplarını ve kısa çözümlerini en sona, "Cevap anahtarı" başlığı altında ayrı yaz.',
+  },
+  {
+    id: 'konu',
+    name: 'Konuyu anlat',
+    text:
+      'Ekteki {sinav} {ders}{konu_tire} sorusunu çözebilmem için gereken konuyu öğret.{not_satiri}\n\n' +
+      '1. Konunun özünü 5-6 maddede anlat; gerekli formül ve kuralları açıkça yaz.\n' +
+      '2. Bu sorudaki fikri kullanan 2 kısa, çözümlü örnek ver.\n' +
+      "3. ÖSYM'nin bu konuda sevdiği soru kalıplarını ve tuzakları listele.\n" +
+      '4. En sonda bu soruyu kısaca çöz.\n\n' +
+      'Türkçe yaz. En son satırda yalnızca: Cevap: X',
+  },
+];
 const SETTINGS_DEFAULTS = {
   geminiKey: '',
   geminiModel: 'gemini-flash-latest',
@@ -632,16 +741,30 @@ const SETTINGS_DEFAULTS = {
   defaultPromptId: 'coz',
   copyPromptOnShare: true,
   theme: 'auto',
+  promptsVersion: 2,
 };
 const SETTINGS_KEY = 'makonu-settings';
 let S = loadSettings();
 function loadSettings() {
   try {
     const raw = localStorage.getItem(SETTINGS_KEY);
-    return raw ? { ...SETTINGS_DEFAULTS, ...JSON.parse(raw) } : { ...SETTINGS_DEFAULTS };
+    return raw ? migratePrompts({ ...SETTINGS_DEFAULTS, promptsVersion: 1, ...JSON.parse(raw) }) : { ...SETTINGS_DEFAULTS };
   } catch {
     return { ...SETTINGS_DEFAULTS };
   }
+}
+/** Eski varsayılan istemleri (değiştirilmemişse) yenileriyle değiştirir, yeni istemleri ekler. Kendi yazdıkların kalır. */
+function migratePrompts(st) {
+  if ((st.promptsVersion ?? 1) >= 2) return st;
+  const unchanged = (p) => OLD_PROMPTS_V1.some((o) => o.id === p.id && o.text === p.text);
+  const list = st.prompts ?? [];
+  let prompts;
+  if (list.length && list.every(unchanged)) prompts = DEFAULT_PROMPTS;
+  else {
+    prompts = list.map((p) => (unchanged(p) ? DEFAULT_PROMPTS.find((d) => d.id === p.id) ?? p : p));
+    for (const d of DEFAULT_PROMPTS) if (!prompts.some((p) => p.id === d.id)) prompts.push(d);
+  }
+  return { ...st, prompts, promptsVersion: 2 };
 }
 function updateSettings(patch) {
   S = { ...S, ...patch };
@@ -1411,6 +1534,11 @@ function markdown(text) {
 /* ---------------- İstatistikler ---------------- */
 /** Soru eklerken tek dokunuşla seçilen hata nedenleri (etiket olarak saklanır). */
 const REASONS = ['Konu eksiği', 'İşlem hatası', 'Dikkatsizlik', 'Süre yetmedi', 'Soruyu anlamadım'];
+/** Sınav (TYT/AYT), kaynak türü ve şıklar. Eski sorularda bu alanlar yok: boş sayılır. */
+const EXAMS = [['TYT', 'TYT'], ['AYT', 'AYT']];
+const KINDS = [['banka', 'Soru bankası'], ['deneme', 'Deneme']];
+const kindLabel = (k) => KINDS.find(([id]) => id === k)?.[1] ?? '';
+const LETTERS = ['A', 'B', 'C', 'D', 'E'];
 const TR_DAYS = ['Paz', 'Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt'];
 const trCompare = (a, b) => a.localeCompare(b, 'tr');
 
@@ -1554,6 +1682,33 @@ function cropEditor(file, { onDone, onCancel, doneLabel = 'Devam' }) {
 /* ---------------- Soru bilgileri formu ---------------- */
 const parseTags = (s) => [...new Set(s.split(',').map((t) => t.trim()).filter(Boolean))];
 
+/** Tek seçimli küçük çip grubu; seçili olana tekrar dokununca seçim kalkar. */
+function toggleChips(items, value, onChange, label) {
+  const wrap = h('div.chips.small.wrap', { role: 'group', 'aria-label': label });
+  const draw = () =>
+    fill(wrap, items.map(([id, text]) =>
+      h('button.chip' + (value === id ? '.on' : ''), { type: 'button', 'aria-pressed': String(value === id), onClick: () => {
+        value = value === id ? '' : id;
+        draw();
+        onChange(value);
+      } }, text)));
+  draw();
+  return wrap;
+}
+/** Optik form baloncukları A–E (tek seçim, tekrar dokununca kalkar). */
+function answerBubbles(value, onChange) {
+  const wrap = h('div.bubbles', { role: 'group', 'aria-label': 'Doğru cevap' });
+  const draw = () =>
+    fill(wrap, LETTERS.map((L) =>
+      h('button.bub' + (value === L ? '.on' : ''), { type: 'button', 'aria-pressed': String(value === L), 'aria-label': `Doğru cevap ${L}`, onClick: () => {
+        value = value === L ? '' : L;
+        draw();
+        onChange(value);
+      } }, L)));
+  draw();
+  return wrap;
+}
+
 /**
  * Ders / konu / kaynak / hata nedeni / zorluk / etiket / not alanları.
  * `value` nesnesini yerinde günceller ve her değişiklikte onChange(value) çağırır.
@@ -1620,6 +1775,10 @@ function questionForm(value, onChange, { subjects, questions }) {
     h('label.field', h('span', 'Kaynak'),
       h('input', { list: 'source-list', value: value.source, placeholder: 'ör. 345 TYT Mat, Deneme 5', autocomplete: 'off', onInput: (e) => set({ source: e.target.value }) }),
       h('datalist', { id: 'source-list' }, sources.map((s) => h('option', { value: s })))),
+    h('div.field-row',
+      h('div.field', h('span', 'Sınav'), toggleChips(EXAMS, value.exam ?? '', (v) => set({ exam: v }), 'Sınav')),
+      h('div.field', h('span', 'Kaynak türü'), toggleChips(KINDS, value.kind ?? '', (v) => set({ kind: v }), 'Kaynak türü'))),
+    h('div.field', h('span', 'Doğru cevap (tekrarda şıkla çözersin)'), answerBubbles(value.answer ?? '', (v) => set({ answer: v }))),
     h('div.field', h('span', 'Neden yapamadın?'), reasonChips),
     h('div.field-row',
       h('div.field', h('span', 'Zorluk'), stars(value.difficulty, (d) => set({ difficulty: d }))),
@@ -1640,13 +1799,24 @@ function questionForm(value, onChange, { subjects, questions }) {
 function buildPrompt(tpl, q, subjectName) {
   const konu = q.topic.trim();
   const not = q.note.trim();
-  return tpl.text
-    .replaceAll('{ders}', subjectName || 'aşağıdaki')
-    .replaceAll('{konu_tire}', konu ? ` – ${konu}` : '')
-    .replaceAll('{konu}', konu)
-    .replaceAll('{kaynak}', q.source.trim())
-    .replaceAll('{not_satiri}', not ? `\n\nNotum: ${not}` : '')
-    .replaceAll('{not}', not);
+  const kaynak = q.source.trim();
+  const tur = kindLabel(q.kind).toLocaleLowerCase('tr');
+  const reasons = q.tags.filter((t) => REASONS.includes(t));
+  const map = {
+    '{ders}': subjectName || 'aşağıdaki',
+    '{konu_tire}': konu ? ` – ${konu}` : '',
+    '{konu_en}': konu ? ` on "${konu}"` : '',
+    '{konu}': konu,
+    '{sinav}': q.exam || 'YKS',
+    '{kaynak_satiri}': kaynak || tur ? `\nKaynak: ${[kaynak, tur && (kaynak ? `(${tur})` : tur)].filter(Boolean).join(' ')}` : '',
+    '{kaynak}': kaynak,
+    '{dogru_cevap_satiri}': q.answer ? `\nKitaptaki doğru cevap: ${q.answer}. Çözümünü buna göre kontrol et; farklı bir sonuca varırsan nedenini açıkla.` : '',
+    '{dogru_cevap}': q.answer || 'bilinmiyor',
+    '{hata_nedeni}': reasons.length ? reasons.join(', ').toLocaleLowerCase('tr') : 'belirtmedim',
+    '{not_satiri}': not ? `\nNotum: ${not}` : '',
+    '{not}': not,
+  };
+  return tpl.text.replace(/\{[a-z_]+\}/g, (m) => (m in map ? map[m] : m));
 }
 async function copyText(text) {
   try {
@@ -1688,8 +1858,7 @@ class AiError extends Error {
 }
 const FORMAT_RULES =
   '\n\nBiçim kuralları: LaTeX KULLANMA. Matematiği düz metinle yaz (ör. x^2, √3, π, 3/4, ≤). ' +
-  'Başlıklar için satır başına "## " koyabilirsin, önemli yerleri **kalın** yazabilirsin. ' +
-  'En son satır "Cevap: ..." şeklinde olsun.';
+  'Başlıklar için satır başına "## " koyabilirsin, önemli yerleri **kalın** yazabilirsin.';
 function classifyAi(status, body) {
   const msg = body?.error?.message ?? `HTTP ${status}`;
   const st = body?.error?.status ?? '';
@@ -1966,7 +2135,7 @@ async function buildPdf(questions, subjectMap, opts, onProgress) {
     onProgress?.(i, questions.length);
     const s = subjectMap.get(q.subjectId);
     const head = `${i + 1}.  ` + [s?.name, q.topic].filter(Boolean).join(' · ');
-    const sub = [q.source, '★'.repeat(q.difficulty)].filter(Boolean).join(' · ');
+    const sub = [q.exam, q.source, kindLabel(q.kind), '★'.repeat(q.difficulty)].filter(Boolean).join(' · ');
     const headerH = 90;
     const imgMax = Math.max(250, slot - headerH - (opts.includeNotes && q.note ? 60 : 0) - 40);
     // Başlık fotoğrafından ayrı sayfada kalmasın: önce fotoğrafın yüksekliğini hesapla
@@ -1984,6 +2153,7 @@ async function buildPdf(questions, subjectMap, opts, onProgress) {
     if (opts.includeNotes && q.note.trim()) pw.text('Not: ' + q.note.trim(), { size: 22, color: '#333333' });
     if (opts.includeSolutions && !opts.solutionsAtEnd) {
       const sol = solutionText(q);
+      if (q.answer) pw.text('Cevap: ' + q.answer, { size: 24, bold: true, color: '#1e8a5a', gap: 2 });
       if (q.solutionImageId || sol) pw.text('Çözüm:', { size: 24, bold: true, color: '#1e8a5a', gap: 2 });
       if (q.solutionImageId) await drawImg(q.solutionImageId, imgMax);
       if (sol) pw.text(sol, { size: 22, color: '#1a1a1a' });
@@ -1992,12 +2162,15 @@ async function buildPdf(questions, subjectMap, opts, onProgress) {
   if (opts.includeSolutions && opts.solutionsAtEnd) {
     pw.newPage();
     pw.text('Cevap anahtarı / Çözümler', { size: 36, bold: true, gap: 16 });
+    // Kısa cevap anahtarı: 1-C  2-A ...
+    const keys = questions.map((q, i) => (q.answer ? `${i + 1}-${q.answer}` : null)).filter(Boolean);
+    if (keys.length) pw.text(keys.join('    '), { size: 26, bold: true, gap: 14 });
     for (let i = 0; i < questions.length; i++) {
       const q = questions[i];
       const sol = solutionText(q);
       if (!sol && !q.solutionImageId) continue;
       pw.separator();
-      pw.text(`${i + 1}. soru`, { size: 26, bold: true, gap: 2 });
+      pw.text(`${i + 1}. soru` + (q.answer ? ` (Cevap: ${q.answer})` : ''), { size: 26, bold: true, gap: 2 });
       if (q.solutionImageId) await drawImg(q.solutionImageId, 600);
       if (sol) pw.text(sol, { size: 22 });
     }
@@ -2262,6 +2435,8 @@ async function pageList(main, _p, query) {
   let status = query.get('durum') ?? 'open';
   let sort = query.get('sira') ?? 'new';
   let search = query.get('ara') ?? '';
+  let exam = query.get('sinav') ?? '';
+  let kind = query.get('tur') ?? '';
   let limit = 60;
   let selecting = false;
   let selected = new Set();
@@ -2275,7 +2450,9 @@ async function pageList(main, _p, query) {
     if (status !== 'open') p.set('durum', status);
     if (sort !== 'new') p.set('sira', sort);
     if (search.trim()) p.set('ara', search.trim());
-    history.replaceState(history.state, '', '#/sorular' + (p.toString() ? '?' + p : ''));
+    if (exam) p.set('sinav', exam);
+    if (kind) p.set('tur', kind);
+    replaceHash('#/sorular' + (p.toString() ? '?' + p : ''));
   };
 
   const selBtn = h('button.btn.small', { onClick: () => {
@@ -2303,9 +2480,11 @@ async function pageList(main, _p, query) {
       (q) =>
         (!subjectId || q.subjectId === subjectId) &&
         (!topic || q.topic.trim() === topic) &&
+        (!exam || q.exam === exam) &&
+        (!kind || q.kind === kind) &&
         (status === 'all' || q.status === status) &&
         (!needle ||
-          [q.topic, q.source, q.note, q.solutionNote, q.tags.join(' '), sMap.get(q.subjectId)?.name ?? '']
+          [q.topic, q.source, q.note, q.solutionNote, q.tags.join(' '), sMap.get(q.subjectId)?.name ?? '', q.exam ?? '', kindLabel(q.kind)]
             .join(' ')
             .toLocaleLowerCase('tr')
             .includes(needle)),
@@ -2330,6 +2509,20 @@ async function pageList(main, _p, query) {
         h('div.chips.small',
           h('button.chip' + (topic ? '' : '.on'), { onClick: () => setTopic('') }, 'Tüm konular'),
           topics.map(([t, n]) => h('button.chip' + (topic === t ? '.on' : ''), { onClick: () => setTopic(t) }, t, h('span.count', n)))),
+      all.some((q) => q.exam || q.kind) &&
+        h('div.chips.small',
+          [...EXAMS, ...KINDS].map(([id, label]) => {
+            const isExam = EXAMS.some(([e]) => e === id);
+            const on = isExam ? exam === id : kind === id;
+            return h('button.chip' + (on ? '.on' : ''), { 'aria-pressed': String(on), onClick: () => {
+              if (isExam) exam = on ? '' : id;
+              else kind = on ? '' : id;
+              limit = 60;
+              saveUrl();
+              drawFilters();
+              drawResults();
+            } }, label);
+          })),
       h('div.toolbar',
         h('div.segmented', [['open', 'Yapamadıklarım'], ['solved', 'Çözdüklerim'], ['all', 'Tümü']].map(([k, label]) =>
           h('button' + (status === k ? '.on' : ''), { onClick: () => {
@@ -2358,7 +2551,7 @@ async function pageList(main, _p, query) {
   function drawResults() {
     const sMap = new Map(subjects.map((s) => [s.id, s]));
     const list = filtered();
-    const hasFilter = subjectId || topic || search.trim();
+    const hasFilter = subjectId || topic || search.trim() || exam || kind;
     fill(results, 
       h('p.muted.small', `${list.length} soru`),
       list.length === 0
@@ -2368,7 +2561,7 @@ async function pageList(main, _p, query) {
             h('p', hasFilter ? 'Filtreyi değiştir ya da aramayı temizle.' : 'Yapamadığın sorunun fotoğrafını çek; buraya eklenir.'),
             hasFilter
               ? h('button.btn', { onClick: () => {
-                  subjectId = topic = search = '';
+                  subjectId = topic = search = exam = kind = '';
                   searchInput.value = '';
                   saveUrl();
                   drawFilters();
@@ -2390,10 +2583,11 @@ async function pageList(main, _p, query) {
               thumb(q.imageId),
               selecting && h('span.check', isSel && icon('check', 16, { stroke: 3 })),
               h('div.qcard-info',
-                h('span.qcard-subject', dot(s?.color), s?.name ?? '—'),
+                h('span.qcard-subject', dot(s?.color), s?.name ?? '—', q.exam && h('span.tag.ex', q.exam)),
                 h('span.qcard-topic', q.topic || h('i.muted', 'konu yok')),
                 h('span.qcard-meta',
                   q.status === 'solved' ? h('span.tag.ok', 'çözüldü') : 'Tekrar ' + describeNext(q.nextReviewAt),
+                  q.kind && h('span.tag', kindLabel(q.kind)),
                   (q.aiSolution || q.solutionNote || q.solutionImageId) && h('span.tag', 'çözümlü'))));
           })),
       list.length > limit && h('button.btn.block', { onClick: () => {
@@ -2565,7 +2759,7 @@ async function pageDetail(main, [id]) {
   const saveSolNote = debounce((v) => updateQuestion(q.id, { solutionNote: v }), 600);
 
   // Bilgiler (değiştikçe kısa gecikmeyle kaydedilir)
-  const form = { subjectId: q.subjectId, topic: q.topic, source: q.source, tags: [...q.tags], note: q.note, difficulty: q.difficulty };
+  const form = { subjectId: q.subjectId, topic: q.topic, source: q.source, tags: [...q.tags], note: q.note, difficulty: q.difficulty, exam: q.exam ?? '', kind: q.kind ?? '', answer: q.answer ?? '' };
   const saveForm = debounce(() => updateQuestion(q.id, { ...form, topic: form.topic.trim(), source: form.source.trim(), tags: [...form.tags] }), 600);
   const facts = h('div.facts');
   const drawFacts = () =>
@@ -2619,9 +2813,9 @@ function initialForm() {
   // Aynı kitaptan art arda soru eklerken ders/konu/kaynak hatırlansın
   try {
     const last = JSON.parse(localStorage.getItem(LAST_FORM_KEY) ?? '{}');
-    return { subjectId: last.subjectId ?? '', topic: last.topic ?? '', source: last.source ?? '', tags: [], note: '', difficulty: 2 };
+    return { subjectId: last.subjectId ?? '', topic: last.topic ?? '', source: last.source ?? '', exam: last.exam ?? '', kind: last.kind ?? '', answer: '', tags: [], note: '', difficulty: 2 };
   } catch {
-    return { subjectId: '', topic: '', source: '', tags: [], note: '', difficulty: 2 };
+    return { subjectId: '', topic: '', source: '', exam: '', kind: '', answer: '', tags: [], note: '', difficulty: 2 };
   }
 }
 
@@ -2635,12 +2829,31 @@ async function pageCapture(main, _p, query) {
   let total = queue.length;
   let saved = 0;
   let cropped = null;
+  let lastPhoto = null; // son kaydedilen sorunun asıl fotoğrafı: aynı sayfadan başka soru kırpmak için
   let form = initialForm();
   let view = '';
   const root = h('div.page.no-ptr');
   main.append(root);
   const position = () => (total > 1 ? ` (${total - queue.length + 1}/${total})` : '');
   let titleEl = null;
+  let saveCurrent = null; // bilgi ekranındaki "Kaydet" işlemi
+
+  // "Kaydet, yenisini çek" için kamera girişi: ekran yeniden çizilirken yerinden sökülmesin diye sayfanın dışında durur
+  const camInput = h('input', { id: 'cam-next', type: 'file', accept: 'image/*', capture: 'environment', hidden: true,
+    onClick: (e) => {
+      if (view !== 'form' || !saveCurrent || !form.subjectId) {
+        e.preventDefault();
+        if (view === 'form' && !form.subjectId) toast('Önce dersi seç');
+        return;
+      }
+      saveCurrent();
+    },
+    onChange: (e) => {
+      const files = [...(e.target.files ?? [])];
+      e.target.value = '';
+      enqueue(files);
+    } });
+  main.append(camInput);
 
   const enqueue = (files) => {
     files = files.filter((f) => !f.type || f.type.startsWith('image/'));
@@ -2667,6 +2880,8 @@ async function pageCapture(main, _p, query) {
       fill(root, 
         topbar('Soru ekle', { back: true }),
         saved > 0 && h('p.success-box', `${saved} soru kaydedildi.`),
+        lastPhoto &&
+          h('button.btn.big.block', { onClick: () => enqueue([lastPhoto]) }, icon('crop', 20), 'Aynı fotoğraftan başka soru kırp'),
         addButtons({ onPick: enqueue }),
         h('div.card.muted.small',
           h('p', h('b', 'İpucu: '), 'Ekran görüntüsü aldıktan sonra ', h('b', 'Paylaş → Makonu'), "'yu seçersen soru doğrudan buraya gelir (uygulamayı ana ekrana yüklemiş olman gerekir)."),
@@ -2698,30 +2913,39 @@ async function pageCapture(main, _p, query) {
     const url = URL.createObjectURL(cropped);
     scope.urls.push(url);
     let saving = false;
-    const saveBtn = h('button.btn.primary.grow', { onClick: () => save() }, queue.length > 1 ? 'Kaydet ve sonraki' : 'Kaydet');
-    const skipBtn = h('button.btn', { onClick: next }, 'Atla');
+    const more = queue.length > 1;
+    const saveBtn = h('button.btn.primary.grow', { onClick: () => save() }, more ? 'Kaydet ve sonraki' : 'Kaydet');
+    const skipBtn = more && h('button.btn', { onClick: next }, 'Atla');
+    // Arka arkaya ekleme: kaydet ve kamerayı hemen yeniden aç (ders/konu/kaynak hatırlanır)
+    const camBtn = !more && h('label.btn', { for: 'cam-next', role: 'button', tabindex: '0' }, icon('camera', 18), 'Kaydet, yenisini çek');
+    const setBusy = (b) => [saveBtn, skipBtn, camBtn].forEach((x) => x && x.classList.toggle('disabled', b));
     const save = async () => {
       if (saving) return;
       if (!form.subjectId) return toast('Önce dersi seç');
       saving = true;
-      saveBtn.disabled = skipBtn.disabled = true;
+      saveCurrent = null;
+      setBusy(true);
       saveBtn.textContent = 'Kaydediliyor…';
+      const photo = queue[0];
       try {
         await addQuestion({ ...form, topic: form.topic.trim(), source: form.source.trim(), tags: [...form.tags] }, cropped);
-        localStorage.setItem(LAST_FORM_KEY, JSON.stringify({ subjectId: form.subjectId, topic: form.topic.trim(), source: form.source.trim() }));
+        localStorage.setItem(LAST_FORM_KEY, JSON.stringify({ subjectId: form.subjectId, topic: form.topic.trim(), source: form.source.trim(), exam: form.exam, kind: form.kind }));
         saved++;
+        lastPhoto = photo;
         buzz();
         toast('Soru kaydedildi');
-        form = { ...form, note: '', tags: [] };
+        form = { ...form, note: '', tags: [], answer: '' };
         questions = await allQuestions();
         next();
       } catch (e) {
         toast('Kaydedilemedi: ' + e.message);
         saving = false;
-        saveBtn.disabled = skipBtn.disabled = false;
+        setBusy(false);
         saveBtn.textContent = 'Kaydet';
+        saveCurrent = save;
       }
     };
+    saveCurrent = save;
     fill(root, 
       topbar(titleEl, { back: true }),
       h('img.preview', { src: url, alt: 'Kırpılmış soru', onClick: () => {
@@ -2730,7 +2954,7 @@ async function pageCapture(main, _p, query) {
       } }),
       h('p.muted.small.center', 'Yeniden kırpmak için görsele dokun'),
       questionForm(form, () => {}, { subjects, questions }),
-      h('div.sticky-actions', skipBtn, saveBtn),
+      h('div.sticky-actions', skipBtn, camBtn, saveBtn),
     );
   }
 
@@ -2906,9 +3130,8 @@ async function reviewSession(root, alive) {
     };
     solutionBox.append(h('button.btn.block', { onClick: reveal }, hasSolution ? [icon('bulb', 18), 'Çözümü göster'] : 'Çözüm eklenmemiş — kontrol et'));
 
-    const answer = async (known) => {
-      if (answering) return;
-      answering = true;
+    /** Cevabı kaydeder (takvim, sayaçlar, geri alma kaydı); ekranı ilerletmez. Gösterilecek mesajı döndürür. */
+    const record = async (known) => {
       buzz(known ? 10 : 28);
       const prev = { box: q.box, nextReviewAt: q.nextReviewAt, status: q.status, reviewCount: q.reviewCount, wrongCount: q.wrongCount, lastReviewedAt: q.lastReviewedAt };
       let msg = null;
@@ -2930,11 +3153,45 @@ async function reviewSession(root, alive) {
         s.missed.push(q.id);
       }
       s.idx++;
+      return msg;
+    };
+    const advance = async (msg) => {
+      if (!alive() || session !== s) return;
       await draw();
       window.scrollTo(0, 0);
       if (msg) toast(msg, { label: 'Geri al', run: () => undo(s) });
     };
-    actions = { reveal, answer };
+    const answer = async (known) => {
+      if (answering) return;
+      answering = true;
+      advance(await record(known));
+    };
+
+    // Doğru şık kayıtlıysa: optik form baloncuklarından seç, uygulama kontrol etsin
+    const verdict = h('p.verdict', { 'aria-live': 'polite' });
+    const skipLink = h('button.link.small', { style: { alignSelf: 'center' }, onClick: () => answer(false) }, 'Bilmiyorum, geç');
+    const optRow = h('div.opts', LETTERS.map((L) => h('button.bub', { 'aria-label': `${L} şıkkı`, onClick: (e) => pick(L, e.currentTarget) }, L)));
+    const pick = async (L, btn) => {
+      if (answering) return;
+      answering = true;
+      for (const b of optRow.children) b.disabled = true;
+      const ok = L === q.answer;
+      btn.classList.add(ok ? 'ok' : 'bad');
+      if (!ok) [...optRow.children].find((b) => b.textContent === q.answer)?.classList.add('right');
+      verdict.className = 'verdict ' + (ok ? 'ok' : 'bad');
+      fill(verdict, icon(ok ? 'check' : 'x', 18, { stroke: 2.6 }), ok ? 'Doğru' : `Yanlış, doğru cevap ${q.answer}`);
+      const msg = await record(ok);
+      if (ok) setTimeout(() => advance(msg), 750);
+      else {
+        reveal();
+        const cont = h('button.btn.primary.block.big', { onClick: () => advance(msg) }, 'Devam');
+        skipLink.replaceWith(cont);
+        actions = { reveal, next: () => advance(msg) };
+      }
+    };
+    actions = q.answer
+      ? { reveal, answer: (k) => !k && answer(false), pick: (L) => pick(L, [...optRow.children].find((b) => b.textContent === L)) }
+      : { reveal, answer };
 
     fill(root, 
       topbar(`${s.mode === 'practice' ? 'Serbest çalışma' : 'Tekrar'} ${s.idx + 1}/${s.ids.length}`, {
@@ -2943,13 +3200,16 @@ async function reviewSession(root, alive) {
       h('div.progress', { role: 'progressbar', 'aria-valuemin': '0', 'aria-valuemax': String(s.ids.length), 'aria-valuenow': String(s.idx) },
         h('div', { style: { width: `${(s.idx / s.ids.length) * 100}%` } })),
       s.mode === 'practice' && h('p.practice-note', 'Serbest çalışma: cevapların tekrar takvimini değiştirmez.'),
-      h('p.review-meta', dot(subj?.color), subj?.name ?? '', q.topic && h('span', '· ' + q.topic), q.source && h('span.muted', '· ' + q.source)),
+      h('p.review-meta', dot(subj?.color), subj?.name ?? '', q.topic && h('span', '· ' + q.topic), q.source && h('span.muted', '· ' + q.source),
+        q.exam && h('span.tag.ex', q.exam), q.kind && h('span.tag', kindLabel(q.kind))),
       url ? h('img.question-img', { src: url, alt: 'Soru', onClick: () => openViewer(url) }) : h('div.question-img.placeholder', 'Fotoğraf bu cihazda yok'),
       q.note && h('p.muted.small', 'Notun: ' + q.note),
       solutionBox,
-      h('div.sticky-actions',
-        h('button.btn.danger.grow', { onClick: () => answer(false) }, icon('x', 18, { stroke: 2.4 }), 'Bilemedim'),
-        h('button.btn.primary.grow', { onClick: () => answer(true) }, icon('check', 18, { stroke: 2.4 }), 'Bildim')),
+      q.answer
+        ? h('div.sticky-actions.col', verdict, optRow, skipLink)
+        : h('div.sticky-actions',
+            h('button.btn.danger.grow', { onClick: () => answer(false) }, icon('x', 18, { stroke: 2.4 }), 'Bilemedim'),
+            h('button.btn.primary.grow', { onClick: () => answer(true) }, icon('check', 18, { stroke: 2.4 }), 'Bildim')),
     );
   }
 
@@ -2977,14 +3237,18 @@ async function reviewSession(root, alive) {
     );
   }
 
-  // Tablet/klavye: boşluk = çözümü göster, ← / 1 = bilemedim, → / 2 = bildim
+  // Tablet/klavye: boşluk = çözümü göster, ← / 1 = bilemedim, → / 2 = bildim, A–E = şık
   const onKey = (e) => {
     if (!actions || e.target.closest?.('input, textarea, select') || document.querySelector('.viewer, .sheet-wrap')) return;
-    if (e.key === ' ' || e.key === 'Enter') {
+    if (actions.next && (e.key === 'Enter' || e.key === ' ')) {
+      e.preventDefault();
+      actions.next();
+    } else if (e.key === ' ' || e.key === 'Enter') {
       e.preventDefault();
       actions.reveal();
-    } else if (e.key === 'ArrowLeft' || e.key === '1') actions.answer(false);
-    else if (e.key === 'ArrowRight' || e.key === '2') actions.answer(true);
+    } else if (actions.pick && /^[a-eA-E]$/.test(e.key)) actions.pick(e.key.toUpperCase());
+    else if (e.key === 'ArrowLeft' || e.key === '1') actions.answer?.(false);
+    else if (e.key === 'ArrowRight' || e.key === '2') actions.answer?.(true);
   };
   window.addEventListener('keydown', onKey);
   onCleanup(() => window.removeEventListener('keydown', onKey));
@@ -3002,6 +3266,8 @@ async function pageExport(main, _p, query) {
   let status = 'open';
   let range = 'all';
   let onlyDue = false;
+  let exam = '';
+  let kind = '';
   const opts = { title: 'Yanlış Sorularım', perPage: 2, includeNotes: true, includeSolutions: true, solutionsAtEnd: true };
   let pdf = null;
   let busy = null;
@@ -3014,7 +3280,7 @@ async function pageExport(main, _p, query) {
     const since = range === 'all' ? 0 : Date.now() - Number(range) * DAY;
     const subjOrder = new Map(subjects.map((s, i) => [s.id, i]));
     return all
-      .filter((q) => (subjectIds.size === 0 || subjectIds.has(q.subjectId)) && (status === 'all' || q.status === status) && q.createdAt >= since && (!onlyDue || q.nextReviewAt <= Date.now()))
+      .filter((q) => (subjectIds.size === 0 || subjectIds.has(q.subjectId)) && (status === 'all' || q.status === status) && q.createdAt >= since && (!onlyDue || q.nextReviewAt <= Date.now()) && (!exam || q.exam === exam) && (!kind || q.kind === kind))
       .sort((a, b) => (subjOrder.get(a.subjectId) ?? 99) - (subjOrder.get(b.subjectId) ?? 99) || trCompare(a.topic, b.topic) || a.createdAt - b.createdAt);
   };
 
@@ -3043,6 +3309,8 @@ async function pageExport(main, _p, query) {
           drawMake();
         } }, dot(s.color), s.name))),
       seg([['open', 'Yapamadıklarım'], ['solved', 'Çözdüklerim'], ['all', 'Tümü']], status, (v) => (status = v)),
+      seg([['', 'TYT + AYT'], ...EXAMS], exam, (v) => (exam = v)),
+      seg([['', 'Her kaynak'], ...KINDS], kind, (v) => (kind = v)),
       seg([['all', 'Tüm zamanlar'], ['30', 'Son 30 gün'], ['7', 'Son 7 gün']], range, (v) => (range = v)),
       h('label.check-row', h('input', { type: 'checkbox', checked: onlyDue, onChange: (e) => {
         onlyDue = e.target.checked;
@@ -3062,7 +3330,7 @@ async function pageExport(main, _p, query) {
     h('label.check-row', h('input', { type: 'checkbox', checked: opts.includeSolutions, onChange: (e) => {
       opts.includeSolutions = e.target.checked;
       solEnd.hidden = !e.target.checked;
-    } }), 'Çözümleri ekle (fotoğraf, not, yapay zekâ)'),
+    } }), 'Cevapları ve çözümleri ekle (şık, fotoğraf, not, yapay zekâ)'),
     solEnd);
 
   const makeBox = h('div', { style: { display: 'flex', flexDirection: 'column', gap: '12px' } });
@@ -3168,7 +3436,7 @@ async function pageSettings(main, _p, query) {
     fill(promptsSec, 
       h('h2', 'Yapay zekâ istemleri'),
       h('p.muted.small', '“Yapay zekâya sor” dediğinde fotoğrafla birlikte gönderilen metin. Kullanabileceğin alanlar: ',
-        ['{ders}', '{konu}', '{konu_tire}', '{kaynak}', '{not}', '{not_satiri}'].map((c) => [h('code', c), ' '])),
+        ['{ders}', '{konu}', '{konu_tire}', '{sinav}', '{kaynak}', '{kaynak_satiri}', '{dogru_cevap}', '{dogru_cevap_satiri}', '{hata_nedeni}', '{not}', '{not_satiri}'].map((c) => [h('code', c), ' '])),
       S.prompts.map((p) =>
         h('div.prompt-edit',
           h('div.list-row',
@@ -3373,7 +3641,7 @@ async function pageSettings(main, _p, query) {
         h('p.small.muted', 'Cihazda kullanılan alan: ' + fmtBytes(est.usage) + (persisted ? '. Kalıcı depolama açık.' : '. Uygulamayı ana ekrana yüklersen veriler daha güvende olur.')),
       !standalone &&
         h('p.small', h('b', 'Ana ekrana yükle: '), 'Chrome menüsü (⋮) → “Ana ekrana ekle / Uygulamayı yükle”. Yükledikten sonra ekran görüntüsünü ', h('b', 'Paylaş → Makonu'), ' ile doğrudan ekleyebilirsin.'),
-      h('p.small.muted', 'Makonu v2.0. Veriler sadece senin cihazlarında ve senin Supabase hesabında.'),
+      h('p.small.muted', 'Makonu v2.1. Veriler sadece senin cihazlarında ve senin Supabase hesabında.'),
     );
   }
 
