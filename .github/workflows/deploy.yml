@@ -1,4 +1,4 @@
-# main dalına her gönderimde uygulamayı derleyip GitHub Pages'e yayınlar:
+# main dalına her gönderimde siteyi GitHub Pages'e yayınlar (derleme yok, dosyalar olduğu gibi):
 # https://yigityusah.github.io/makonu/
 name: GitHub Pages'e yayınla
 
@@ -17,26 +17,19 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  build:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 24
-          cache: npm
-      - run: npm ci
-      - run: npm run build
-      - uses: actions/upload-pages-artifact@v3
-        with:
-          path: dist
-
   deploy:
-    needs: build
     runs-on: ubuntu-latest
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
+      - uses: actions/checkout@v4
+      - name: Yayınlanacak dosyaları topla
+        run: |
+          mkdir _site
+          cp -r index.html sw.js manifest.webmanifest favicon.ico logo.svg ./*.png vendor fonts _site/
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
       - id: deployment
         uses: actions/deploy-pages@v4
