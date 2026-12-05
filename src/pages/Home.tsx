@@ -1,10 +1,11 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type CSSProperties } from 'react';
 import { Link } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../db/local';
 import { useSyncStatus } from '../db/sync';
 import { AddButtons, useSubjects } from '../components/ui';
 import { useDueCount } from '../App';
+import { Icon } from '../components/icons';
 
 function useInstallPrompt() {
   const [evt, setEvt] = useState<any>(null);
@@ -23,17 +24,17 @@ export function SyncBadge() {
   const s = useSyncStatus();
   const map: Record<string, [string, string]> = {
     off: ['', ''],
-    'signed-out': ['☁️ Giriş yapılmadı', 'warn'],
-    idle: ['☁️ Eşitlendi', 'ok'],
-    syncing: ['☁️ Eşitleniyor…', ''],
-    error: ['☁️ Eşitleme hatası', 'err'],
-    offline: ['☁️ Çevrimdışı', 'warn'],
+    'signed-out': ['Giriş yapılmadı', 'warn'],
+    idle: ['Eşitlendi', 'ok'],
+    syncing: ['Eşitleniyor…', ''],
+    error: ['Eşitleme hatası', 'err'],
+    offline: ['Çevrimdışı', 'warn'],
   };
   const [text, cls] = map[s.state];
   if (!text) return null;
   return (
     <Link to="/ayarlar#senkron" className={'sync-badge ' + cls}>
-      {text}
+      <Icon name="cloud" size={14} /> {text}
     </Link>
   );
 }
@@ -73,7 +74,7 @@ export default function Home() {
 
       {install && (
         <button className="banner" onClick={() => install.prompt()}>
-          📲 Makonu'yu ana ekrana yükle — Paylaş menüsünde de çıksın
+          <Icon name="phone" size={18} /> Makonu'yu ana ekrana yükle — Paylaş menüsünde de çıksın
         </button>
       )}
 
@@ -82,9 +83,9 @@ export default function Home() {
       <Link to="/tekrar" className={'review-card' + (due ? ' active' : '')}>
         <div>
           <div className="big-num">{due}</div>
-          <div>{due ? 'soru bugün tekrarını bekliyor' : 'Bugünlük tekrar yok 🎉'}</div>
+          <div>{due ? 'soru bugün tekrarını bekliyor' : 'Bugünlük tekrar yok'}</div>
         </div>
-        {due > 0 && <span className="btn primary">Tekrara başla ›</span>}
+        {due > 0 && <span className="btn primary">Tekrara başla</span>}
       </Link>
 
       {stats && (
@@ -113,8 +114,7 @@ export default function Home() {
         {subjects.map((s) => {
           const c = stats?.bySubject.get(s.id);
           return (
-            <Link key={s.id} to={`/sorular?ders=${s.id}`} className="subject-tile" style={{ borderColor: s.color }}>
-              <span className="dot" style={{ background: s.color }} />
+            <Link key={s.id} to={`/sorular?ders=${s.id}`} className="subject-tile" style={{ '--c': s.color } as CSSProperties}>
               <span className="name">{s.name}</span>
               <span className="muted small">
                 {c ? `${c.open} açık / ${c.total}` : '0 soru'}
@@ -125,7 +125,7 @@ export default function Home() {
       </div>
 
       <Link to="/pdf" className="btn block" style={{ marginTop: 16 }}>
-        🖨️ PDF oluştur
+        <Icon name="file" size={18} /> PDF oluştur
       </Link>
     </div>
   );

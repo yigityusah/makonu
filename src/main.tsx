@@ -5,6 +5,14 @@ import { registerSW } from 'virtual:pwa-register';
 import App from './App';
 import { ensureDefaults } from './db/local';
 import { startAutoSync } from './db/sync';
+import '@fontsource/ibm-plex-sans/latin-400.css';
+import '@fontsource/ibm-plex-sans/latin-ext-400.css';
+import '@fontsource/ibm-plex-sans/latin-600.css';
+import '@fontsource/ibm-plex-sans/latin-ext-600.css';
+import '@fontsource/ibm-plex-sans/latin-700.css';
+import '@fontsource/ibm-plex-sans/latin-ext-700.css';
+import '@fontsource/space-mono/latin-700.css';
+import '@fontsource/space-mono/latin-ext-700.css';
 import './styles.css';
 
 registerSW({ immediate: true });

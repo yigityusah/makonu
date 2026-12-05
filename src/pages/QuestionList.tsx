@@ -4,6 +4,7 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { db, deleteQuestion, type Question } from '../db/local';
 import { describeNext } from '../lib/leitner';
 import { SubjectChips, Thumb, TopBar, toast, useSubjectMap } from '../components/ui';
+import { Icon } from '../components/icons';
 
 type Sort = 'new' | 'old' | 'review';
 const PAGE = 60;
@@ -91,7 +92,10 @@ export default function QuestionList() {
           </button>
         }
       />
-      <input className="search" type="search" placeholder="🔍 Konu, kaynak, not, etiket ara…" value={search} onChange={(e) => setSearch(e.target.value)} />
+      <label className="search">
+        <Icon name="search" size={18} />
+        <input type="search" placeholder="Konu, kaynak, not, etiket ara…" value={search} onChange={(e) => setSearch(e.target.value)} />
+      </label>
       <SubjectChips allowAll value={subjectId} onChange={(id) => setParam('ders', id)} counts={counts} />
       <div className="toolbar">
         <div className="segmented">
@@ -120,7 +124,7 @@ export default function QuestionList() {
         <div className="empty">
           <p>Burada henüz soru yok.</p>
           <Link to="/ekle" className="btn primary">
-            ＋ Soru ekle
+            <Icon name="plus" size={18} /> Soru ekle
           </Link>
         </div>
       ) : (
@@ -135,7 +139,7 @@ export default function QuestionList() {
                 onClick={() => (selecting ? toggle(q.id) : nav(`/soru/${q.id}`))}
               >
                 <Thumb imageId={q.imageId} />
-                {selecting && <span className="check">{on ? '✓' : ''}</span>}
+                {selecting && <span className="check">{on && <Icon name="check" size={16} strokeWidth={3} />}</span>}
                 <div className="qcard-info">
                   <span className="qcard-subject">
                     <span className="dot" style={{ background: s?.color }} />
@@ -143,8 +147,8 @@ export default function QuestionList() {
                   </span>
                   <span className="qcard-topic">{q.topic || <i className="muted">konu yok</i>}</span>
                   <span className="qcard-meta">
-                    {q.status === 'solved' ? '✅ çözüldü' : `🔁 ${describeNext(q.nextReviewAt)}`}
-                    {(q.aiSolution || q.solutionNote || q.solutionImageId) && ' · 💡'}
+                    {q.status === 'solved' ? <span className="tag ok">çözüldü</span> : describeNext(q.nextReviewAt)}
+                    {(q.aiSolution || q.solutionNote || q.solutionImageId) && <span className="tag">çözümlü</span>}
                   </span>
                 </div>
               </button>

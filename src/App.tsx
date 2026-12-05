@@ -3,6 +3,7 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from './db/local';
 import { endOfToday } from './lib/leitner';
 import { ToastHost } from './components/ui';
+import { Icon } from './components/icons';
 import Home from './pages/Home';
 import Capture from './pages/Capture';
 import QuestionList from './pages/QuestionList';
@@ -29,22 +30,23 @@ function BottomNav() {
   return (
     <nav className="bottomnav">
       <NavLink to="/" end>
-        <span className="ico">🏠</span>Ana sayfa
+        <span className="ico"><Icon name="home" size={22} /></span>Ana sayfa
       </NavLink>
       <NavLink to="/sorular">
-        <span className="ico">📚</span>Sorular
+        <span className="ico"><Icon name="stack" size={22} /></span>Sorular
       </NavLink>
       <NavLink to="/ekle" className="nav-add">
-        <span className="ico">＋</span>Ekle
+        <span className="ico"><Icon name="plus" size={24} strokeWidth={2.2} /></span>Ekle
       </NavLink>
       <NavLink to="/tekrar">
         <span className="ico">
-          🔁{due > 0 && <span className="badge">{due > 99 ? '99+' : due}</span>}
+          <Icon name="repeat" size={22} />
+          {due > 0 && <span className="badge">{due > 99 ? '99+' : due}</span>}
         </span>
         Tekrar
       </NavLink>
       <NavLink to="/ayarlar">
-        <span className="ico">⚙️</span>Ayarlar
+        <span className="ico"><Icon name="settings" size={22} /></span>Ayarlar
       </NavLink>
     </nav>
   );
