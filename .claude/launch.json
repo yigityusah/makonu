@@ -3,8 +3,8 @@
   "configurations": [
     {
       "name": "makonu-preview",
-      "runtimeExecutable": "npx",
-      "runtimeArgs": ["vite", "preview", "--port", "4173", "--strictPort"],
+      "runtimeExecutable": "python3",
+      "runtimeArgs": ["-m", "http.server", "4173"],
       "port": 4173
     }
   ]

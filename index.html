@@ -1,17 +1,3570 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="tr">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
-    <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)" />
-    <link rel="icon" href="./favicon.ico" sizes="48x48" />
-    <link rel="icon" href="./logo.svg" type="image/svg+xml" />
-    <link rel="apple-touch-icon" href="./apple-touch-icon-180x180.png" />
-    <title>Makonu – Soru Defteri</title>
-  </head>
-  <body>
-    <div id="root"></div>
-    <script type="module" src="/src/main.tsx"></script>
-  </body>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+<meta name="description" content="Yapamadığın soruların fotoğraflarını düzenli tut, aralıklı tekrar et, çöz.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="favicon.ico" sizes="48x48">
+<link rel="icon" href="logo.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon-180x180.png">
+<title>Makonu – Soru Defteri</title>
+<script>
+  /* Seçilen temayı ilk çizimden önce uygula (beyaz/siyah yanıp sönme olmasın) */
+  try {
+    var t = JSON.parse(localStorage.getItem('makonu-settings') || '{}').theme;
+    if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t;
+  } catch (e) {}
+</script>
+<style>
+/* ================================================================
+   Makonu — Makoç ile aynı "mono" görünüm
+   Siyah-beyaz zemin; renk yalnızca derslerin kendi renginde.
+   Space Mono: başlık ve sayılar · IBM Plex Sans: metin
+   ================================================================ */
+
+/* Yazı tipleri uygulamanın içinde (internetsiz de çalışsın).
+   latin-ext önce tanımlanır: ı hem iki aralıkta var, sonra gelen latin dosyası (içinde ı olan) öncelik alır. */
+@font-face { font-family: 'IBM Plex Sans'; font-weight: 400; font-display: swap; src: url(fonts/plex-latin-ext-400.woff2) format('woff2'); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+@font-face { font-family: 'IBM Plex Sans'; font-weight: 600; font-display: swap; src: url(fonts/plex-latin-ext-600.woff2) format('woff2'); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+@font-face { font-family: 'IBM Plex Sans'; font-weight: 700; font-display: swap; src: url(fonts/plex-latin-ext-700.woff2) format('woff2'); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+@font-face { font-family: 'IBM Plex Sans'; font-weight: 400; font-display: swap; src: url(fonts/plex-latin-400.woff2) format('woff2'); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: 'IBM Plex Sans'; font-weight: 600; font-display: swap; src: url(fonts/plex-latin-600.woff2) format('woff2'); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: 'IBM Plex Sans'; font-weight: 700; font-display: swap; src: url(fonts/plex-latin-700.woff2) format('woff2'); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: 'Space Mono'; font-weight: 700; font-display: swap; src: url(fonts/spacemono-latin-ext-700.woff2) format('woff2'); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+@font-face { font-family: 'Space Mono'; font-weight: 700; font-display: swap; src: url(fonts/spacemono-latin-700.woff2) format('woff2'); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+
+:root {
+  --bg: #ffffff;
+  --card: #f3f3f3;
+  --raised: #ffffff;
+  --text: #0a0a0a;
+  --muted: #6b6b6b;
+  --line: #e2e2e2;
+  --primary: #0a0a0a;
+  --on-primary: #ffffff;
+  --success: #1e8a5a;
+  --danger: #d7263d;
+  --warn: #b7790a;
+  --radius: 6px;
+  --nav-h: 64px;
+  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --display: 'Space Mono', ui-monospace, monospace;
+  --body: 'IBM Plex Sans', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  color-scheme: light;
+  font-family: var(--body);
+  -webkit-tap-highlight-color: transparent;
+}
+:root[data-theme='dark'] {
+  --bg: #000000; --card: #0d0d0d; --raised: #141414; --text: #f2f2f2; --muted: #8a8a8a; --line: #222222;
+  --primary: #f2f2f2; --on-primary: #000000; --success: #3fbf86; --danger: #ff5a6e; --warn: #e1b45e;
+  color-scheme: dark;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    --bg: #000000; --card: #0d0d0d; --raised: #141414; --text: #f2f2f2; --muted: #8a8a8a; --line: #222222;
+    --primary: #f2f2f2; --on-primary: #000000; --success: #3fbf86; --danger: #ff5a6e; --warn: #e1b45e;
+    color-scheme: dark;
+  }
+}
+
+* { box-sizing: border-box; }
+/* Kaydırma: gövde ayrı bir kaydırma kutusu olmamalı (overflow:hidden + overscroll:none parmakla kaydırmayı kilitler) */
+html { overscroll-behavior-y: none; }
+html, body { margin: 0; background: var(--bg); color: var(--text); }
+body { overflow-x: clip; font-size: 15px; line-height: 1.45; }
+a { color: inherit; text-decoration: none; }
+h1, h2, h4 { margin: 0; }
+p { margin: 0; }
+[hidden] { display: none !important; }
+code { background: var(--card); border: 1px solid var(--line); padding: 0 4px; border-radius: 4px; font-size: 0.85em; }
+input, select, textarea, button { font: inherit; color: inherit; }
+input:not([type='checkbox']):not([type='radio']):not([type='color']), select, textarea {
+  width: 100%; padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--raised); outline: none;
+}
+input:focus, select:focus, textarea:focus { border-color: var(--text); }
+button:focus-visible, a:focus-visible, label:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
+textarea { resize: vertical; }
+input[type='color'] { width: 36px; height: 36px; border: 1px solid var(--line); border-radius: var(--radius); background: none; padding: 2px; flex: none; }
+.i { flex: none; display: block; }
+
+.app main { padding-bottom: calc(var(--nav-h) + env(safe-area-inset-bottom) + 20px); }
+.app.no-nav main { padding-bottom: 24px; }
+.page { max-width: 1100px; margin: 0 auto; padding: 12px 16px; padding-top: max(12px, env(safe-area-inset-top)); display: flex; flex-direction: column; gap: 12px; }
+.page.full { min-height: 100dvh; }
+.muted { color: var(--muted); }
+.small { font-size: 0.85rem; }
+.center { text-align: center; }
+.grow { flex: 1; }
+.pre { white-space: pre-wrap; }
+.num { font-family: var(--display); font-weight: 700; }
+
+/* ---------- Butonlar ---------- */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  padding: 10px 16px; border-radius: var(--radius); border: 1px solid var(--line);
+  background: var(--raised); cursor: pointer; font-weight: 600; font-size: 0.92rem; text-align: center;
+  user-select: none; transition: transform 0.06s, opacity 0.2s;
+}
+.btn:active { transform: scale(0.97); }
+.btn:disabled, .btn.disabled { opacity: 0.45; pointer-events: none; }
+.btn.primary { background: var(--primary); border-color: var(--primary); color: var(--on-primary); }
+.btn.success { background: var(--success); border-color: var(--success); color: #fff; }
+.btn.danger { border-color: var(--danger); color: var(--danger); }
+.btn.danger-fill { background: var(--danger); border-color: var(--danger); color: #fff; }
+.btn.small { padding: 7px 12px; font-size: 0.85rem; gap: 6px; }
+.btn.big { padding: 16px; font-size: 1rem; }
+.btn.block { display: flex; width: 100%; }
+.btn small { display: block; font-weight: 400; font-size: 0.72rem; opacity: 0.75; }
+.btn .bl { display: inline-flex; align-items: center; gap: 6px; }
+.icon-btn { display: inline-flex; align-items: center; justify-content: center; background: none; border: none; padding: 8px; cursor: pointer; border-radius: var(--radius); line-height: 1; color: var(--text); }
+.icon-btn:active { background: var(--card); }
+.link { background: none; border: none; color: var(--text); text-decoration: underline; text-underline-offset: 3px; padding: 4px 0; cursor: pointer; text-align: left; font-size: inherit; }
+.link.danger, .icon-btn.danger { color: var(--danger); }
+.add-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.add-row.compact { display: flex; flex-wrap: wrap; gap: 8px; }
+.file-btn { position: relative; overflow: hidden; }
+.file-btn input { position: absolute; inset: 0; opacity: 0; width: 100%; height: 100%; cursor: pointer; }
+
+/* ---------- Üst bar ---------- */
+.topbar { display: flex; align-items: center; gap: 4px; min-height: 48px; position: sticky; top: 0; z-index: 5; background: color-mix(in srgb, var(--bg) 88%, transparent); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); margin: -12px -16px 0; padding: 6px 10px; padding-top: max(6px, env(safe-area-inset-top)); border-bottom: 1px solid var(--line); }
+.topbar h1 { font-family: var(--display); font-size: 1.1rem; font-weight: 700; flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding-left: 4px; display: flex; align-items: center; gap: 8px; }
+.topbar-right { display: flex; gap: 6px; align-items: center; }
+
+/* ---------- Ana sayfa ---------- */
+.home-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding-top: 4px; }
+.home-head h1 { font-family: var(--display); font-size: 1.5rem; letter-spacing: -0.02em; }
+.brand { display: flex; align-items: center; gap: 10px; }
+.brand img { width: 38px; height: 38px; border-radius: 8px; }
+.home-head p { margin-top: 2px; font-size: 0.85rem; }
+.sync-badge { display: inline-flex; align-items: center; gap: 5px; font-size: 0.75rem; padding: 4px 10px; border-radius: 999px; background: var(--raised); border: 1px solid var(--line); color: var(--muted); white-space: nowrap; }
+.sync-badge.ok { color: var(--success); }
+.sync-badge.err { color: var(--danger); }
+.sync-badge.warn { color: var(--warn); }
+.banner { display: flex; align-items: center; gap: 8px; text-align: left; background: var(--card); color: var(--text); border: 1px dashed var(--text); border-radius: var(--radius); padding: 12px; font-weight: 600; cursor: pointer; }
+
+/* Bugünün tekrarı + 7 günlük şerit (optik form baloncukları) */
+.hero { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 14px 12px 10px; display: flex; flex-direction: column; gap: 14px; }
+.hero-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 0 2px; }
+.hero-text { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.hero-num { font-family: var(--display); font-size: 2.5rem; font-weight: 700; line-height: 1; }
+.hero-text p { font-size: 0.9rem; color: var(--muted); line-height: 1.3; }
+.hero.is-due .hero-text p { color: var(--text); font-weight: 600; }
+.week { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 2px; }
+.day { display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 0; }
+.day .dn { font-size: 0.68rem; color: var(--muted); white-space: nowrap; }
+.day.today .dn { color: var(--text); font-weight: 700; }
+.day .dd { width: 34px; height: 34px; border-radius: 50%; border: 2px solid var(--line); display: grid; place-items: center; font-family: var(--display); font-weight: 700; font-size: 0.74rem; }
+.day .dd.lv1 { background: color-mix(in srgb, var(--text) 14%, var(--card)); border-color: transparent; }
+.day .dd.lv2 { background: color-mix(in srgb, var(--text) 34%, var(--card)); border-color: transparent; }
+.day .dd.lv3 { background: color-mix(in srgb, var(--text) 62%, var(--card)); border-color: transparent; color: var(--on-primary); }
+.day .dd.lv4 { background: var(--text); border-color: transparent; color: var(--on-primary); }
+.day.today .dd { box-shadow: 0 0 0 2px var(--card), 0 0 0 4px var(--text); }
+.day .dm { font-size: 0.64rem; color: var(--muted); }
+
+.welcome .steps { gap: 8px; }
+.hsec { display: flex; flex-direction: column; gap: 6px; }
+.hsec-h { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin-top: 8px; }
+.hsec-h h2 { font-size: 1.02rem; font-weight: 700; letter-spacing: -0.01em; }
+.legend { display: inline-flex; align-items: center; gap: 5px; font-size: 0.72rem; color: var(--muted); white-space: nowrap; }
+.legend i { display: inline-block; width: 12px; height: 6px; border-radius: 3px; background: var(--text); }
+.legend i.lg-p { background: color-mix(in srgb, var(--text) 30%, var(--bg)); margin-left: 6px; }
+.meters { display: flex; flex-direction: column; }
+.meter { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: 'n f' 'b b'; gap: 6px 10px; padding: 10px 0; border-bottom: 1px solid var(--line); color: var(--text); }
+.meter:last-child { border-bottom: 0; }
+.m-name { grid-area: n; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.m-fig { grid-area: f; font-size: 0.85rem; white-space: nowrap; }
+.m-fig b { font-family: var(--display); }
+.sbar { grid-area: b; display: flex; gap: 2px; height: 6px; }
+.sbar i { display: block; height: 100%; border-radius: 3px; flex-basis: 0; min-width: 6px; }
+.sbar .d { background: var(--c); }
+.sbar .p { background: color-mix(in srgb, var(--c) 30%, var(--bg)); }
+.ranks { display: flex; flex-direction: column; gap: 12px; padding-top: 4px; }
+.rank { display: flex; flex-direction: column; gap: 5px; color: var(--text); }
+.r-name { display: flex; align-items: center; gap: 7px; min-width: 0; font-size: 0.92rem; }
+.r-t { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.r-s { color: var(--muted); font-size: 0.8rem; white-space: nowrap; }
+.r-bar { display: flex; align-items: center; gap: 8px; }
+.r-bar i { display: block; height: 8px; border-radius: 0 4px 4px 0; background: var(--text); min-width: 4px; }
+.r-bar b { font-family: var(--display); font-size: 0.82rem; }
+.kpis { display: grid; grid-template-columns: repeat(4, 1fr); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; margin-top: 8px; }
+.kpis div { padding: 10px 4px; text-align: center; display: flex; flex-direction: column; gap: 2px; border-left: 1px solid var(--line); min-width: 0; }
+.kpis div:first-child { border-left: 0; }
+.kpis b { font-family: var(--display); font-size: 1.2rem; }
+.kpis span { font-size: 0.68rem; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* ---------- Kartlar ---------- */
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 14px; display: flex; flex-direction: column; gap: 10px; }
+.card h2 { font-size: 1.02rem; font-weight: 700; letter-spacing: -0.01em; }
+.success-box { background: color-mix(in srgb, var(--success) 10%, var(--card)); border: 1px solid color-mix(in srgb, var(--success) 40%, transparent); border-radius: 10px; padding: 12px; display: flex; flex-direction: column; gap: 8px; font-weight: 600; }
+.error-box { background: color-mix(in srgb, var(--danger) 8%, var(--card)); border: 1px solid color-mix(in srgb, var(--danger) 40%, transparent); border-radius: 10px; padding: 12px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.error-box p { flex-basis: 100%; }
+.steps { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 6px; }
+.steps a, .card p a { text-decoration: underline; text-underline-offset: 3px; }
+
+/* ---------- Çipler ---------- */
+.chips { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px; scrollbar-width: none; flex-wrap: nowrap; }
+.form .chips, .card .chips, .chips.wrap { flex-wrap: wrap; }
+.chips::-webkit-scrollbar { display: none; }
+.chip { display: inline-flex; align-items: center; gap: 6px; padding: 7px 12px; border-radius: 999px; border: 1px solid var(--line); background: var(--raised); white-space: nowrap; cursor: pointer; font-size: 0.88rem; }
+.chip.on { background: var(--primary); border-color: var(--primary); color: var(--on-primary); }
+.chip.on .dot { box-shadow: 0 0 0 2px var(--on-primary); }
+.chip .count { font-family: var(--display); font-size: 0.72rem; opacity: 0.65; }
+.chips.small .chip { padding: 5px 10px; font-size: 0.82rem; }
+.dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: var(--c, var(--muted)); flex: none; }
+.segmented { display: flex; background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 3px; gap: 2px; }
+.segmented button { flex: 1; min-width: 0; border: none; background: none; padding: 8px 4px; border-radius: 4px; cursor: pointer; font-size: 0.84rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--muted); display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+.segmented button.on { background: var(--primary); color: var(--on-primary); font-weight: 600; }
+.toolbar { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.toolbar .segmented { flex: 1 1 260px; }
+.toolbar select { width: auto; flex: 1 0 auto; padding: 8px; }
+.search { position: relative; display: block; }
+.search .i { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--muted); pointer-events: none; }
+.search input { padding-left: 38px !important; }
+
+/* ---------- Soru listesi ---------- */
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(155px, 1fr)); gap: 10px; }
+.qcard { position: relative; display: flex; flex-direction: column; text-align: left; padding: 0; background: var(--card); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; cursor: pointer; color: var(--text); }
+.qcard.selected { outline: 2px solid var(--text); outline-offset: 1px; }
+.thumb { aspect-ratio: 4 / 3; background: #fff; display: flex; align-items: center; justify-content: center; overflow: hidden; border-bottom: 1px solid var(--line); color: #9a9a9a; }
+.thumb img { width: 100%; height: 100%; object-fit: cover; object-position: top; }
+.qcard-info { padding: 8px 10px; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.qcard-subject { font-size: 0.74rem; color: var(--muted); display: flex; gap: 5px; align-items: center; }
+.qcard-topic { font-weight: 600; font-size: 0.92rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.qcard-meta { font-size: 0.72rem; color: var(--muted); display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.tag { font-size: 0.7rem; font-weight: 600; border: 1px solid var(--line); border-radius: 4px; padding: 0 5px; color: var(--muted); }
+.tag.ok { color: var(--success); border-color: color-mix(in srgb, var(--success) 45%, transparent); }
+.check { position: absolute; top: 8px; right: 8px; width: 26px; height: 26px; border-radius: 50%; background: var(--primary); color: var(--on-primary); display: flex; align-items: center; justify-content: center; border: 2px solid var(--bg); }
+.empty { text-align: center; padding: 36px 12px; display: flex; flex-direction: column; gap: 12px; align-items: center; color: var(--muted); }
+.empty .i { color: var(--text); opacity: 0.35; }
+.empty b { color: var(--text); font-size: 1.02rem; }
+.select-bar { position: fixed; left: 0; right: 0; bottom: calc(var(--nav-h) + env(safe-area-inset-bottom)); background: var(--raised); border-top: 1px solid var(--line); padding: 10px 16px; display: flex; gap: 8px; align-items: center; z-index: 8; }
+.select-bar span { flex: 1; font-weight: 600; }
+
+/* ---------- Form ---------- */
+.form { display: flex; flex-direction: column; gap: 14px; }
+.field { display: flex; flex-direction: column; gap: 6px; }
+.field > span { font-size: 0.8rem; font-weight: 600; color: var(--muted); }
+.field-row { display: flex; gap: 12px; align-items: flex-start; }
+.stars { display: inline-flex; }
+.stars button { background: none; border: none; color: var(--line); padding: 2px; cursor: pointer; }
+.stars button.on { color: var(--text); }
+.check-row { display: flex; gap: 10px; align-items: center; cursor: pointer; }
+.check-row input { width: 20px; height: 20px; accent-color: var(--text); flex: none; }
+.check-row.indent { padding-left: 30px; }
+.sticky-actions { position: sticky; bottom: 0; display: flex; gap: 10px; padding: 10px 0 calc(10px + env(safe-area-inset-bottom)); background: linear-gradient(transparent, var(--bg) 25%); z-index: 4; }
+.sticky-actions .btn { padding: 14px; }
+
+/* ---------- Kırpma ---------- */
+.crop { display: flex; flex-direction: column; gap: 10px; flex: 1; }
+.crop-area { height: calc(100dvh - 210px); min-height: 280px; background: #000; border-radius: 10px; overflow: hidden; display: grid; place-items: center; color: #888; }
+.crop-area img { display: block; max-width: 100%; }
+.crop-tools { display: flex; gap: 8px; align-items: center; justify-content: center; flex-wrap: wrap; }
+.crop-actions { display: grid; grid-template-columns: 1fr 2fr; gap: 10px; }
+.crop-actions .btn { padding: 14px; }
+/* Cropper.js tutamaçları: mavi yerine siyah + beyaz kenar (beyaz kağıtta da koyu fotoğrafta da görünür) */
+.crop-area .cropper-view-box { outline: 2px solid #0a0a0a; outline-color: #0a0a0a; box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.8); }
+.crop-area .cropper-line { background-color: #0a0a0a; }
+.crop-area .cropper-point { background-color: #0a0a0a; box-shadow: 0 0 0 1.5px #fff; opacity: 1; width: 10px; height: 10px; }
+.crop-area .cropper-point.point-se { width: 16px; height: 16px; }
+.preview { width: 100%; max-height: 40vh; object-fit: contain; background: #fff; border-radius: 10px; border: 1px solid var(--line); }
+
+/* ---------- Soru detayı ---------- */
+.detail-layout { display: flex; flex-direction: column; gap: 12px; }
+.detail-media, .detail-side { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.question-img { width: 100%; background: #fff; border-radius: 10px; border: 1px solid var(--line); cursor: zoom-in; display: block; }
+.question-img.placeholder { aspect-ratio: 4 / 3; display: flex; align-items: center; justify-content: center; color: var(--muted); }
+.photo-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: -4px; }
+.status-line { font-size: 0.84rem; color: var(--muted); }
+.sol-img-wrap { display: flex; flex-direction: column; gap: 4px; }
+.ai-buttons { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.ai-buttons .btn { flex-direction: column; gap: 4px; padding: 12px 8px; }
+.prompt-box { background: var(--raised); border: 1px solid var(--line); border-radius: var(--radius); padding: 10px; display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
+.prompt-box pre { white-space: pre-wrap; margin: 0; font-family: inherit; font-size: 0.85rem; }
+.ai-solution { border-top: 1px solid var(--line); padding-top: 10px; }
+.ai-solution-head { display: flex; gap: 12px; align-items: center; margin-bottom: 6px; }
+.ai-solution-head span { flex: 1; }
+.md { display: flex; flex-direction: column; gap: 4px; line-height: 1.55; }
+.md h4 { margin-top: 6px; font-size: 1rem; }
+.md-gap { height: 4px; }
+.md-li { display: flex; gap: 8px; }
+.md-bullet { font-family: var(--display); font-weight: 700; flex: none; }
+.facts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.facts div { display: flex; flex-direction: column; gap: 1px; }
+.facts b { font-family: var(--display); font-size: 1rem; }
+.facts span { font-size: 0.74rem; color: var(--muted); }
+
+/* ---------- Tekrar ---------- */
+.review-hero { display: flex; align-items: center; gap: 14px; }
+.review-hero .hero-num { font-size: 3rem; }
+.stages { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 4px; }
+.stage { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 8px 2px; border-radius: 8px; background: var(--raised); border: 1px solid var(--line); min-width: 0; }
+.stage b { font-family: var(--display); font-size: 1.05rem; }
+.stage span { font-size: 0.66rem; color: var(--muted); text-align: center; line-height: 1.2; }
+.stage.solved { background: var(--text); color: var(--bg); border-color: var(--text); }
+.stage.solved span { color: inherit; opacity: 0.75; }
+.progress { height: 3px; background: var(--line); border-radius: 2px; overflow: hidden; }
+.progress div { height: 100%; background: var(--text); transition: width 0.3s var(--ease); }
+.review-meta { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; font-weight: 600; }
+.review-meta .muted { font-weight: 400; }
+.practice-note { font-size: 0.8rem; color: var(--muted); border: 1px dashed var(--line); border-radius: var(--radius); padding: 6px 10px; }
+.done-hero { display: flex; flex-direction: column; align-items: center; gap: 12px; text-align: center; padding: 28px 12px 18px; }
+.done-hero h2 { font-family: var(--display); font-size: 1.3rem; }
+.cel { position: relative; width: 76px; height: 76px; display: grid; place-items: center; }
+.cel-k { width: 76px; height: 76px; border-radius: 50%; background: var(--text); color: var(--bg); display: grid; place-items: center; animation: pop 0.5s var(--ease) 0.1s both; position: relative; z-index: 1; }
+.cel i { position: absolute; left: 50%; top: 50%; width: 7px; height: 7px; margin: -3.5px; border-radius: 50%; background: var(--c); opacity: 0; animation: celDot 0.9s var(--ease) 0.15s both; }
+.cel i:nth-child(odd) { width: 5px; height: 10px; border-radius: 2px; }
+.score { display: flex; gap: 24px; justify-content: center; }
+.score div { display: flex; flex-direction: column; align-items: center; }
+.score b { font-family: var(--display); font-size: 1.6rem; }
+.score span { font-size: 0.8rem; color: var(--muted); }
+@keyframes pop { 0% { transform: scale(0.55); } 55% { transform: scale(1.15); } 100% { transform: scale(1); } }
+@keyframes celDot { 0% { opacity: 0; transform: translate(0, 0) scale(0.4); } 25% { opacity: 1; } 100% { opacity: 0; transform: translate(var(--x), var(--y)) rotate(var(--a)) scale(1); } }
+
+/* ---------- Görüntüleyici ---------- */
+.viewer { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.95); z-index: 50; display: flex; align-items: center; justify-content: center; touch-action: none; overflow: hidden; overscroll-behavior: contain; animation: fade 0.15s ease-out; }
+.viewer img { max-width: 100%; max-height: 100%; transform-origin: center; background: #fff; user-select: none; }
+.viewer-close { position: absolute; top: max(14px, env(safe-area-inset-top)); right: 14px; width: 44px; height: 44px; border-radius: 50%; border: none; background: rgba(255, 255, 255, 0.18); color: #fff; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+.viewer-hint { position: absolute; bottom: 20px; color: rgba(255, 255, 255, 0.6); font-size: 0.8rem; pointer-events: none; }
+
+/* ---------- Alt panel (onay) ---------- */
+.sheet-wrap { position: fixed; inset: 0; z-index: 70; }
+.scrim { position: absolute; inset: 0; background: rgba(10, 10, 10, 0.45); animation: fade 0.2s ease-out; }
+.sheet { position: absolute; left: 0; right: 0; bottom: 0; background: var(--bg); border-radius: 14px 14px 0 0; padding: 8px max(16px, env(safe-area-inset-right)) calc(14px + env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)); display: flex; flex-direction: column; gap: 10px; box-shadow: 0 -10px 40px -10px rgba(0, 0, 0, 0.3); animation: up 0.26s var(--ease); }
+.sheet::before { content: ''; width: 38px; height: 4px; border-radius: 2px; background: var(--line); margin: 0 auto 6px; }
+.sheet h2 { font-size: 1.1rem; }
+.sheet-body { color: var(--muted); font-size: 0.92rem; }
+.sheet-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 6px; }
+.sheet-actions .btn { padding: 13px; }
+@media (min-width: 760px) {
+  .sheet { left: 50%; right: auto; width: 440px; bottom: 24px; transform: translateX(-50%); border-radius: 14px; }
+  .sheet::before { display: none; }
+}
+@keyframes fade { from { opacity: 0; } }
+@keyframes up { from { translate: 0 40px; opacity: 0.4; } }
+
+/* ---------- Ayarlar ---------- */
+.list { display: flex; flex-direction: column; gap: 6px; }
+.list-row { display: flex; gap: 8px; align-items: center; }
+.list-row input[type='radio'] { width: 20px; height: 20px; accent-color: var(--text); flex: none; }
+.prompt-edit { display: flex; flex-direction: column; gap: 6px; padding-bottom: 10px; border-bottom: 1px dashed var(--line); }
+details summary { cursor: pointer; font-weight: 600; margin-bottom: 8px; }
+.sync-info { display: flex; flex-direction: column; gap: 8px; }
+.usage { display: flex; flex-direction: column; gap: 4px; }
+.usage-bar { height: 6px; background: var(--line); border-radius: 3px; overflow: hidden; }
+.usage-bar div { height: 100%; background: var(--text); border-radius: 0 3px 3px 0; }
+
+/* ---------- Alt menü ---------- */
+.bottomnav { position: fixed; left: 0; right: 0; bottom: 0; height: calc(var(--nav-h) + env(safe-area-inset-bottom)); padding: 0 max(4px, env(safe-area-inset-right)) env(safe-area-inset-bottom) max(4px, env(safe-area-inset-left)); background: color-mix(in srgb, var(--bg) 86%, transparent); -webkit-backdrop-filter: saturate(1.6) blur(14px); backdrop-filter: saturate(1.6) blur(14px); border-top: 1px solid var(--line); display: flex; z-index: 10; }
+.app.no-nav .bottomnav { display: none; }
+.bottomnav a { position: relative; flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font-size: 0.68rem; font-weight: 600; color: var(--muted); }
+.bottomnav a.active { color: var(--text); }
+.bottomnav a.active:not(.nav-add)::after { content: ''; position: absolute; top: -1px; left: 38%; right: 38%; height: 2px; background: var(--text); }
+.bottomnav .ico { position: relative; line-height: 1; display: flex; }
+.bottomnav .nav-add .ico { background: var(--primary); color: var(--on-primary); width: 44px; height: 44px; border-radius: 50%; display: flex; align-items: center; justify-content: center; margin-top: -16px; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25); }
+.badge { position: absolute; top: -6px; right: -12px; background: var(--danger); color: #fff; font-family: var(--display); font-size: 0.6rem; font-weight: 700; border-radius: 10px; padding: 1px 5px; min-width: 17px; text-align: center; }
+
+/* ---------- Bildirim ---------- */
+.toast { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(var(--nav-h) + env(safe-area-inset-bottom) + 20px); background: var(--primary); color: var(--on-primary); padding: 10px 16px; border-radius: 8px; z-index: 60; font-size: 0.88rem; max-width: 92vw; width: max-content; display: flex; gap: 16px; align-items: center; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25); animation: toast-in 0.2s ease-out; }
+.toast button { border: 0; background: none; color: inherit; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; padding: 4px 0; cursor: pointer; white-space: nowrap; }
+@keyframes toast-in { from { opacity: 0; transform: translate(-50%, 10px); } }
+
+/* ---------- Aşağı çekip yenileme ---------- */
+.ptr { position: fixed; top: max(8px, env(safe-area-inset-top)); left: 50%; z-index: 40; width: 40px; height: 40px; border-radius: 50%; background: var(--raised); color: var(--text); border: 1px solid var(--line); box-shadow: 0 4px 14px rgba(0, 0, 0, 0.18); display: flex; align-items: center; justify-content: center; pointer-events: none; }
+.ptr span { display: flex; }
+.ptr-spin { animation: ptr-spin 0.8s linear infinite; }
+@keyframes ptr-spin { to { transform: rotate(360deg); } }
+
+/* ---------- Tablet ---------- */
+@media (min-width: 820px) {
+  .page { padding: 18px 24px; }
+  .topbar { margin: -18px -24px 0; padding: 10px 18px; }
+  .detail-layout { flex-direction: row; align-items: flex-start; }
+  .detail-media { flex: 3; position: sticky; top: 70px; }
+  .detail-side { flex: 2; }
+  .grid { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); }
+  .review .question-img { max-height: 60vh; object-fit: contain; }
+  .add-row:not(.compact) { max-width: 600px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-delay: 0s !important; transition-duration: 0.01ms !important; }
+}
+</style>
+</head>
+<body>
+<div id="app" class="app">
+  <main id="main"></main>
+  <nav id="nav" class="bottomnav" aria-label="Ana menü"></nav>
+</div>
+<div id="layer"></div>
+<noscript>Makonu'yu kullanmak için tarayıcında JavaScript açık olmalı.</noscript>
+
+<script src="vendor/dexie.min.js"></script>
+<script>
+'use strict';
+/* ================================================================
+   Makonu – Soru Defteri
+   Yapamadığın soruların fotoğrafını çek, aralıklı tekrarla çalış,
+   PDF yap, yapay zekâya çözdür. Tamamı bu dosyada.
+   Veriler cihazda (IndexedDB "makonu"); istersen Supabase ile eşitlenir.
+   ================================================================ */
+
+/* ---------------- Küçük yardımcılar ---------------- */
+const DAY = 24 * 60 * 60 * 1000;
+const $ = (s, r = document) => r.querySelector(s);
+const SVGNS = 'http://www.w3.org/2000/svg';
+
+/** Öğe oluşturur: h('div.card', { onClick, style: {...} }, ...çocuklar). Metinler her zaman düz metin olarak eklenir. */
+function h(tag, props, ...kids) {
+  if (props instanceof Node || typeof props === 'string' || typeof props === 'number' || Array.isArray(props)) {
+    kids.unshift(props);
+    props = null;
+  }
+  const [name, ...cls] = tag.split('.');
+  const el = document.createElement(name || 'div');
+  if (cls.length) el.className = cls.join(' ');
+  let value;
+  if (props) {
+    for (const [k, v] of Object.entries(props)) {
+      if (k === 'value') {
+        value = v; // çocuklar (ör. <option>) eklendikten sonra atanır
+        continue;
+      }
+      if (v == null || v === false) continue;
+      if (k === 'class') el.className = (el.className + ' ' + v).trim();
+      else if (k === 'style') {
+        if (typeof v === 'string') el.style.cssText = v;
+        else for (const [sk, sv] of Object.entries(v)) sk.startsWith('--') ? el.style.setProperty(sk, sv) : (el.style[sk] = sv);
+      } else if (k === 'ref') v(el);
+      else if (k.startsWith('on') && typeof v === 'function') el.addEventListener(k.slice(2).toLowerCase(), v);
+      else if (k === 'checked' || k === 'disabled' || k === 'hidden' || k === 'selected' || k === 'multiple') el[k] = v;
+      else el.setAttribute(k, v === true ? '' : v);
+    }
+  }
+  append(el, kids);
+  if (value != null) el.value = value;
+  return el;
+}
+function append(el, kids) {
+  for (const k of [kids].flat(Infinity)) {
+    if (k == null || k === false || k === true) continue;
+    el.append(k instanceof Node ? k : String(k));
+  }
+  return el;
+}
+/** Öğenin içeriğini değiştirir; boş/yanlış değerleri atlar, dizileri açar. */
+function fill(el, ...kids) {
+  el.replaceChildren();
+  return append(el, kids);
+}
+const debounce = (fn, ms) => {
+  let t;
+  return (...a) => {
+    clearTimeout(t);
+    t = setTimeout(() => fn(...a), ms);
+  };
+};
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const uid = () =>
+  crypto.randomUUID
+    ? crypto.randomUUID()
+    : 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => {
+        const r = (Math.random() * 16) | 0;
+        return (c === 'x' ? r : (r & 3) | 8).toString(16);
+      });
+const fmtDate = (t) => new Date(t).toLocaleDateString('tr-TR', { day: 'numeric', month: 'short', year: 'numeric' });
+function fmtBytes(b) {
+  if (b < 1024 * 1024) return (b / 1024).toFixed(0) + ' KB';
+  if (b < 1024 * 1024 * 1024) return (b / 1024 / 1024).toFixed(1) + ' MB';
+  return (b / 1024 / 1024 / 1024).toFixed(2) + ' GB';
+}
+
+/** Kütüphaneleri gerektiğinde yükler (kırpma, PDF, yedek, senkron). */
+const loaded = new Map();
+function loadScript(src) {
+  if (!loaded.has(src)) {
+    loaded.set(
+      src,
+      new Promise((res, rej) => {
+        const s = document.createElement('script');
+        s.src = src;
+        s.onload = res;
+        s.onerror = () => {
+          loaded.delete(src);
+          rej(new Error('Dosya yüklenemedi: ' + src + ' (internet bağlantını kontrol et)'));
+        };
+        document.head.append(s);
+      }),
+    );
+  }
+  return loaded.get(src);
+}
+function loadCss(href) {
+  if (!document.querySelector(`link[href="${href}"]`)) document.head.append(h('link', { rel: 'stylesheet', href }));
+}
+
+/** Kısa titreşim (Android). Desteklemeyen cihazda sessizce geçer. */
+function buzz(ms = 12) {
+  try {
+    navigator.vibrate?.(ms);
+  } catch {}
+}
+
+/* ---------------- İkonlar (Makoç gibi ince çizgi) ---------------- */
+const ICONS = {
+  home: 'M3 10.5 12 3l9 7.5M5 9v11h5v-6h4v6h5V9',
+  stack: 'M4 6h16M4 12h16M4 18h10',
+  plus: 'M12 5v14M5 12h14',
+  repeat: 'M17 2l4 4-4 4M3 11V9a3 3 0 0 1 3-3h15M7 22l-4-4 4-4M21 13v2a3 3 0 0 1-3 3H3',
+  settings: 'M4 7h10M18 7h2M4 17h4M12 17h8M16 4v6M10 14v6',
+  camera: 'M3 8a2 2 0 0 1 2-2h2.5l1.5-2h6l1.5 2H19a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM12 17a4 4 0 1 0 0-8 4 4 0 0 0 0 8z',
+  image: 'M4 4h16v16H4zM4 16l5-5 4 4 2-2 5 5M15.5 9.5a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3z',
+  trash: 'M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3',
+  x: 'M6 6l12 12M18 6 6 18',
+  check: 'M5 12.5l4.5 4.5L19 7',
+  rotL: 'M3 4v5h5M3.5 9A9 9 0 1 1 5 17',
+  rotR: 'M21 4v5h-5M20.5 9A9 9 0 1 0 19 17',
+  share: 'M12 3v12M7 8l5-5 5 5M5 13v7h14v-7',
+  download: 'M12 3v12M7 10l5 5 5-5M5 21h14',
+  upload: 'M12 15V3M7 8l5-5 5 5M5 21h14',
+  file: 'M6 2h8l5 5v15H6zM14 2v5h5M9 13h7M9 17h7',
+  spark: 'M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8zM19 16l.7 2.3L22 19l-2.3.7L19 22l-.7-2.3L16 19l2.3-.7z',
+  cloud: 'M7 18a5 5 0 0 1-.6-9.96A6 6 0 0 1 18 9a4.5 4.5 0 0 1-.5 9z',
+  search: 'M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM20 20l-4-4',
+  bulb: 'M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z',
+  play: 'M7 4v16l13-8z',
+  phone: 'M7 2h10v20H7zM11 18h2',
+  back: 'M15 5l-7 7 7 7',
+  star: 'M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z',
+  crop: 'M6 2v14a2 2 0 0 0 2 2h14M2 6h14a2 2 0 0 1 2 2v14',
+  undo: 'M9 14 4 9l5-5M4 9h11a5 5 0 0 1 0 10h-3',
+};
+function icon(name, size = 20, opts = {}) {
+  const s = document.createElementNS(SVGNS, 'svg');
+  const attrs = {
+    class: 'i', width: size, height: size, viewBox: '0 0 24 24', fill: opts.solid ? 'currentColor' : 'none',
+    stroke: 'currentColor', 'stroke-width': opts.stroke ?? 1.8, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'aria-hidden': 'true',
+  };
+  for (const [k, v] of Object.entries(attrs)) s.setAttribute(k, v);
+  const p = document.createElementNS(SVGNS, 'path');
+  p.setAttribute('d', ICONS[name]);
+  s.append(p);
+  return s;
+}
+
+/* ---------------- Aralıklı tekrar (Leitner kutuları) ----------------
+   Kutu 0 = yeni soru. "Bildim" → bir üst kutu, "Bilemedim" → kutu 0.
+   Son kutuyu da bilince soru "çözdüm" sayılır ve tekrardan çıkar. */
+const INTERVAL_DAYS = [1, 3, 7, 14, 30];
+const MAX_BOX = INTERVAL_DAYS.length;
+function startOfDay(t) {
+  const d = new Date(t);
+  d.setHours(0, 0, 0, 0);
+  return d.getTime();
+}
+const endOfToday = () => startOfDay(Date.now()) + DAY - 1;
+const firstReviewAt = (now = Date.now()) => startOfDay(now) + DAY;
+function onKnown(box, now = Date.now()) {
+  const nextBox = box + 1;
+  if (nextBox >= MAX_BOX) return { box: MAX_BOX, nextReviewAt: startOfDay(now) + 60 * DAY, solved: true };
+  return { box: nextBox, nextReviewAt: startOfDay(now) + INTERVAL_DAYS[nextBox] * DAY, solved: false };
+}
+const onUnknown = (now = Date.now()) => ({ box: 0, nextReviewAt: startOfDay(now) + DAY });
+function describeNext(t) {
+  const days = Math.round((startOfDay(t) - startOfDay(Date.now())) / DAY);
+  if (days <= 0) return 'bugün';
+  if (days === 1) return 'yarın';
+  return `${days} gün sonra`;
+}
+
+/* ---------------- Olaylar ----------------
+   'data'  : veriler değişti (ekranlar yenilensin)
+   'local' : bu cihazda değişiklik yapıldı (senkron tetiklensin)
+   'sync'  : senkron durumu değişti
+   'settings': ayarlar değişti */
+const bus = new EventTarget();
+const emit = (type) => bus.dispatchEvent(new Event(type));
+function on(type, fn) {
+  bus.addEventListener(type, fn);
+  return () => bus.removeEventListener(type, fn);
+}
+
+/* ---------------- Ayarlar (cihaza özel, localStorage) ----------------
+   API anahtarları sadece bu cihazda kalır, buluta gönderilmez. */
+const DEFAULT_PROMPTS = [
+  {
+    id: 'coz',
+    name: 'Adım adım çöz',
+    text:
+      'Ekteki görseldeki {ders}{konu_tire} sorusunu çözmeni istiyorum.\n' +
+      '- Soruyu adım adım, bir lise öğrencisine anlatır gibi Türkçe çöz.\n' +
+      '- Kullandığın formülü/kuralı açıkça yaz.\n' +
+      '- Bu soruda öğrencilerin sık yaptığı hatayı belirt.\n' +
+      '- En sonda doğru cevabı (şıkkı) net şekilde yaz.' +
+      '{not_satiri}',
+  },
+  {
+    id: 'ipucu',
+    name: 'Sadece ipucu ver',
+    text:
+      'Ekteki {ders}{konu_tire} sorusunu kendim çözmek istiyorum. Çözümü SÖYLEME.\n' +
+      'Bana sadece ilk adımı bulmamı sağlayacak 1-2 ipucu ver; ben denedikten sonra devam edelim.' +
+      '{not_satiri}',
+  },
+  {
+    id: 'benzer',
+    name: 'Çöz + benzer soru üret',
+    text:
+      'Ekteki {ders}{konu_tire} sorusunu adım adım Türkçe çöz ve doğru cevabı yaz.\n' +
+      'Ardından aynı konuyu ölçen, zorluk seviyesi benzer 2 yeni soru yaz (cevaplarını en sona, ayrı olarak ekle).' +
+      '{not_satiri}',
+  },
+];
+const SETTINGS_DEFAULTS = {
+  geminiKey: '',
+  geminiModel: 'gemini-flash-latest',
+  supabaseUrl: '',
+  supabaseAnonKey: '',
+  prompts: DEFAULT_PROMPTS,
+  defaultPromptId: 'coz',
+  copyPromptOnShare: true,
+  theme: 'auto',
+};
+const SETTINGS_KEY = 'makonu-settings';
+let S = loadSettings();
+function loadSettings() {
+  try {
+    const raw = localStorage.getItem(SETTINGS_KEY);
+    return raw ? { ...SETTINGS_DEFAULTS, ...JSON.parse(raw) } : { ...SETTINGS_DEFAULTS };
+  } catch {
+    return { ...SETTINGS_DEFAULTS };
+  }
+}
+function updateSettings(patch) {
+  S = { ...S, ...patch };
+  try {
+    localStorage.setItem(SETTINGS_KEY, JSON.stringify(S));
+  } catch {}
+  if (patch.theme) applyTheme();
+  emit('settings');
+}
+/** Seçilen temayı uygular (html[data-theme]) ve tarayıcı çubuğunun rengini eşler. */
+function applyTheme(t = S.theme) {
+  const el = document.documentElement;
+  if (t === 'auto') delete el.dataset.theme;
+  else el.dataset.theme = t;
+  for (const m of document.querySelectorAll('meta[name="theme-color"]')) {
+    const forDark = (m.media || '').includes('dark');
+    m.content = t === 'auto' ? (forDark ? '#000000' : '#ffffff') : t === 'dark' ? '#000000' : '#ffffff';
+  }
+}
+
+/* ---------------- Veritabanı (önceki sürümle birebir aynı yapı) ---------------- */
+const db = new Dexie('makonu');
+db.version(1).stores({
+  questions: 'id, subjectId, status, nextReviewAt, createdAt, updatedAt, deleted, dirty',
+  subjects: 'id, sort, deleted, dirty',
+  images: 'id, uploaded',
+  meta: 'key',
+});
+
+const DEFAULT_SUBJECTS = [
+  ['Matematik', '#4f46e5'], ['Geometri', '#0891b2'], ['Fizik', '#dc2626'], ['Kimya', '#16a34a'], ['Biyoloji', '#65a30d'],
+  ['Türkçe', '#d97706'], ['Tarih', '#9333ea'], ['Coğrafya', '#0d9488'], ['Felsefe', '#db2777'], ['İngilizce', '#2563eb'],
+];
+/** İlk açılışta varsayılan dersleri ekler. */
+async function ensureDefaults() {
+  if ((await db.subjects.count()) > 0) return;
+  await db.subjects.bulkAdd(
+    DEFAULT_SUBJECTS.map(([name, color], i) => ({
+      // Sabit id: iki cihazda da aynı varsayılan ders oluşsun, senkronda kopya olmasın
+      id: 'default-' + name.toLocaleLowerCase('tr').replace(/[^a-zçğıöşü]/g, ''),
+      name, color, sort: i, updatedAt: 0, deleted: 0, dirty: 0,
+    })),
+  );
+}
+
+/** Bu cihazda yapılan her değişiklikten sonra: ekranları yenile + senkronu tetikle. */
+function notify() {
+  emit('data');
+  emit('local');
+}
+
+async function addQuestion(data, image) {
+  const id = uid();
+  const imageId = uid();
+  const now = Date.now();
+  await db.transaction('rw', db.questions, db.images, async () => {
+    await db.images.add({ id: imageId, blob: image, uploaded: 0 });
+    await db.questions.add({
+      ...data, id, status: 'open', box: 0, nextReviewAt: firstReviewAt(now), reviewCount: 0, wrongCount: 0,
+      imageId, solutionNote: '', createdAt: now, updatedAt: now, deleted: 0, dirty: 1,
+    });
+  });
+  notify();
+  return id;
+}
+async function updateQuestion(id, changes) {
+  await db.questions.update(id, { ...changes, updatedAt: Date.now(), dirty: 1 });
+  notify();
+}
+async function setSolutionImage(id, image) {
+  let solutionImageId;
+  if (image) {
+    solutionImageId = uid();
+    await db.images.add({ id: solutionImageId, blob: image, uploaded: 0 });
+  }
+  await updateQuestion(id, { solutionImageId });
+}
+/** Soru fotoğrafını değiştirir (yeniden kırpma / yeni fotoğraf). Eski fotoğraf cihazdan silinir. */
+async function setQuestionImage(id, image) {
+  const q = await db.questions.get(id);
+  if (!q) return;
+  const imageId = uid();
+  await db.images.add({ id: imageId, blob: image, uploaded: 0 });
+  await updateQuestion(id, { imageId });
+  if (q.imageId) await db.images.delete(q.imageId).catch(() => {});
+}
+const deleteQuestion = (id) => updateQuestion(id, { deleted: 1 });
+async function saveSubject(s) {
+  const now = Date.now();
+  if (s.id) await db.subjects.update(s.id, { ...s, updatedAt: now, dirty: 1 });
+  else {
+    const max = await db.subjects.orderBy('sort').last();
+    await db.subjects.add({ id: uid(), name: s.name, color: s.color ?? '#64748b', sort: (max?.sort ?? 0) + 1, updatedAt: now, deleted: 0, dirty: 1 });
+  }
+  notify();
+}
+async function deleteSubject(id) {
+  await db.subjects.update(id, { deleted: 1, updatedAt: Date.now(), dirty: 1 });
+  notify();
+}
+async function getMeta(key, fallback) {
+  const m = await db.meta.get(key);
+  return m?.value ?? fallback;
+}
+const setMeta = (key, value) => db.meta.put({ key, value });
+const allQuestions = () => db.questions.where('deleted').equals(0).toArray();
+const allSubjects = () => db.subjects.where('deleted').equals(0).sortBy('sort');
+const isDueToday = (q) => !q.deleted && q.status === 'open' && q.nextReviewAt <= endOfToday();
+
+/* ---------------- Görseller ---------------- */
+const MAX_SIDE = 1400;
+const QUALITY = 0.78;
+function loadImage(src) {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.onload = () => resolve(img);
+    img.onerror = () => reject(new Error('Görsel açılamadı'));
+    img.src = typeof src === 'string' ? src : URL.createObjectURL(src);
+  });
+}
+/** WebP (desteklenmezse JPEG) olarak kaydeder. */
+function canvasToBlob(canvas, quality = QUALITY) {
+  return new Promise((resolve, reject) => {
+    canvas.toBlob(
+      (b) => {
+        if (b && b.type === 'image/webp') return resolve(b);
+        canvas.toBlob((j) => (j ? resolve(j) : reject(new Error('Görsel kaydedilemedi'))), 'image/jpeg', quality);
+      },
+      'image/webp',
+      quality,
+    );
+  });
+}
+function scaleCanvas(source, maxSide = MAX_SIDE) {
+  const w = source.naturalWidth || source.width;
+  const hh = source.naturalHeight || source.height;
+  const scale = Math.min(1, maxSide / Math.max(w, hh));
+  const c = document.createElement('canvas');
+  c.width = Math.round(w * scale);
+  c.height = Math.round(hh * scale);
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = '#fff'; // şeffaf PNG ekran görüntüleri için beyaz zemin
+  ctx.fillRect(0, 0, c.width, c.height);
+  ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(source, 0, 0, c.width, c.height);
+  return c;
+}
+const compressCanvas = (canvas) => canvasToBlob(scaleCanvas(canvas));
+async function compressBlob(blob) {
+  const img = await loadImage(blob);
+  try {
+    return await canvasToBlob(scaleCanvas(img));
+  } finally {
+    URL.revokeObjectURL(img.src);
+  }
+}
+function blobToBase64(blob) {
+  return new Promise((resolve, reject) => {
+    const r = new FileReader();
+    r.onload = () => resolve(String(r.result).split(',')[1]);
+    r.onerror = () => reject(r.error);
+    r.readAsDataURL(blob);
+  });
+}
+const extFor = (b) => (b.type === 'image/webp' ? 'webp' : b.type === 'image/png' ? 'png' : 'jpg');
+/** Fotoğrafı cihazdan (yoksa buluttan) getirir. */
+async function getImageBlob(id) {
+  if (!id) return null;
+  const local = await db.images.get(id);
+  if (local) return local.blob;
+  return fetchMissingImage(id);
+}
+
+/* ---------------- Sayfa ömrü ----------------
+   Her ekranın açtığı dinleyiciler ve geçici resim adresleri ekran kapanınca temizlenir. */
+let scope = { alive: true, cleanups: [], urls: [] };
+const onCleanup = (fn) => scope.cleanups.push(fn);
+function endScope() {
+  scope.alive = false;
+  for (const f of scope.cleanups) {
+    try {
+      f();
+    } catch {}
+  }
+  for (const u of scope.urls) URL.revokeObjectURL(u);
+  scope = { alive: true, cleanups: [], urls: [] };
+}
+/** Bu ekran açıkken veriler değişince `fn` çalışır. */
+const onData = (fn, ms = 80) => onCleanup(on('data', debounce(fn, ms)));
+/** Fotoğraf için geçici adres (ekran kapanınca serbest kalır). */
+async function imageURL(id) {
+  const sc = scope;
+  const b = await getImageBlob(id);
+  if (!b || !sc.alive) return null;
+  const u = URL.createObjectURL(b);
+  sc.urls.push(u);
+  return u;
+}
+
+/* ---------------- Telefon ↔ tablet senkronu (Supabase ücretsiz plan) ----------------
+   Cihazdaki veritabanı asıl kaynaktır; uygulama internetsiz de tam çalışır.
+   İnternet varken: değişen kayıtlar buluta itilir, diğer cihazın değişiklikleri çekilir. */
+const BUCKET = 'images';
+const CURSOR_KEY = 'sync-cursor';
+const OVERLAP_MS = 60_000; // saat farkı/eşzamanlı yazma için 1 dk geriden çek
+let sbClient = null;
+let sbKey = '';
+const syncConfigured = () => !!(S.supabaseUrl && S.supabaseAnonKey);
+
+async function getClient() {
+  if (!syncConfigured()) return null;
+  await loadScript('vendor/supabase.min.js');
+  const k = S.supabaseUrl + '|' + S.supabaseAnonKey;
+  if (!sbClient || k !== sbKey) {
+    sbClient = window.supabase.createClient(S.supabaseUrl.trim(), S.supabaseAnonKey.trim(), {
+      auth: { persistSession: true, autoRefreshToken: true, storageKey: 'makonu-auth' },
+    });
+    sbKey = k;
+  }
+  return sbClient;
+}
+async function authSession() {
+  const c = await getClient();
+  if (!c) return null;
+  const { data } = await c.auth.getSession();
+  return data.session;
+}
+
+let syncStatus = { state: 'off', lastSyncAt: Number(localStorage.getItem('makonu-last-sync')) || undefined };
+function setStatus(s) {
+  syncStatus = { ...syncStatus, ...s };
+  if (s.lastSyncAt) localStorage.setItem('makonu-last-sync', String(s.lastSyncAt));
+  emit('sync');
+}
+
+async function signIn(email, password) {
+  const c = await getClient();
+  if (!c) throw new Error('Önce Supabase adresini ve anahtarını gir.');
+  const { error } = await c.auth.signInWithPassword({ email, password });
+  if (error) throw new Error(trAuthError(error.message));
+  await setMeta(CURSOR_KEY, null); // yeni hesap → her şeyi baştan çek
+  syncNow();
+}
+async function signUp(email, password) {
+  const c = await getClient();
+  if (!c) throw new Error('Önce Supabase adresini ve anahtarını gir.');
+  const { data, error } = await c.auth.signUp({ email, password });
+  if (error) throw new Error(trAuthError(error.message));
+  if (!data.session) return 'confirm-email';
+  syncNow();
+  return 'ok';
+}
+async function signOut() {
+  await (await getClient())?.auth.signOut();
+  setStatus({ state: 'signed-out', email: undefined });
+}
+function trAuthError(m) {
+  if (/invalid login/i.test(m)) return 'E-posta veya şifre hatalı.';
+  if (/email not confirmed/i.test(m)) return 'E-posta henüz onaylanmamış. Gelen kutundaki onay bağlantısına tıkla.';
+  if (/already registered/i.test(m)) return 'Bu e-posta zaten kayıtlı, "Giriş yap"ı kullan.';
+  if (/password should be/i.test(m)) return 'Şifre en az 6 karakter olmalı.';
+  return m;
+}
+
+let syncRunning = null;
+let syncAgain = false;
+function syncNow() {
+  if (syncRunning) {
+    syncAgain = true;
+    return syncRunning;
+  }
+  syncRunning = (async () => {
+    try {
+      do {
+        syncAgain = false;
+        await syncOnce();
+      } while (syncAgain);
+    } finally {
+      syncRunning = null;
+    }
+  })();
+  return syncRunning;
+}
+
+function strip(x) {
+  const { dirty, ...rest } = x;
+  return rest;
+}
+
+async function syncOnce() {
+  let c;
+  try {
+    c = await getClient();
+  } catch (e) {
+    return setStatus({ state: 'error', error: String(e?.message ?? e) });
+  }
+  if (!c) return setStatus({ state: 'off' });
+  const s = await authSession().catch(() => null);
+  if (!s) return setStatus({ state: 'signed-out', email: undefined });
+  setStatus({ email: s.user.email });
+  if (!navigator.onLine) return setStatus({ state: 'offline' });
+  const userId = s.user.id;
+  setStatus({ state: 'syncing', error: undefined });
+
+  try {
+    // 1) Fotoğrafları yükle (kayıt, fotoğrafı olmadan diğer cihaza ulaşmasın diye önce)
+    const pendingImgs = await db.images.where('uploaded').equals(0).toArray();
+    for (const img of pendingImgs) {
+      const { error } = await c.storage
+        .from(BUCKET)
+        .upload(`${userId}/${img.id}`, img.blob, { upsert: true, contentType: img.blob.type || 'image/jpeg' });
+      if (error) throw error;
+      await db.images.update(img.id, { uploaded: 1 });
+    }
+
+    // 2) Değişen kayıtları it
+    const dirtyQ = await db.questions.where('dirty').equals(1).toArray();
+    const dirtyS = await db.subjects.where('dirty').equals(1).toArray();
+    const rows = [
+      ...dirtyS.map((x) => ({ id: x.id, user_id: userId, kind: 'subject', data: strip(x), updated_at: x.updatedAt, deleted: !!x.deleted })),
+      ...dirtyQ.map((x) => ({ id: x.id, user_id: userId, kind: 'question', data: strip(x), updated_at: x.updatedAt, deleted: !!x.deleted })),
+    ];
+    for (let i = 0; i < rows.length; i += 200) {
+      const { error } = await c.from('items').upsert(rows.slice(i, i + 200), { onConflict: 'user_id,id' });
+      if (error) throw error;
+    }
+    // Gönderildikten sonra değişmediyse "temiz" işaretle
+    await db.transaction('rw', db.questions, db.subjects, async () => {
+      for (const x of dirtyQ) {
+        const cur = await db.questions.get(x.id);
+        if (cur && cur.updatedAt === x.updatedAt) await db.questions.update(x.id, { dirty: 0 });
+      }
+      for (const x of dirtyS) {
+        const cur = await db.subjects.get(x.id);
+        if (cur && cur.updatedAt === x.updatedAt) await db.subjects.update(x.id, { dirty: 0 });
+      }
+    });
+    // Silinen soruların fotoğraflarını buluttan ve cihazdan kaldır
+    const removed = dirtyQ.filter((q) => q.deleted);
+    const removedIds = removed.flatMap((q) => [q.imageId, q.solutionImageId].filter(Boolean));
+    if (removedIds.length) {
+      await c.storage.from(BUCKET).remove(removedIds.map((id) => `${userId}/${id}`));
+      await db.images.bulkDelete(removedIds);
+    }
+
+    // 3) Diğer cihazın değişikliklerini çek
+    const cursor = await getMeta(CURSOR_KEY, null);
+    let since = cursor ? new Date(new Date(cursor).getTime() - OVERLAP_MS).toISOString() : '1970-01-01T00:00:00Z';
+    let newest = cursor;
+    let changed = 0;
+    for (;;) {
+      const { data, error } = await c.from('items').select('*').gt('synced_at', since).order('synced_at', { ascending: true }).limit(500);
+      if (error) throw error;
+      const list = data ?? [];
+      changed += await mergeRows(list);
+      if (list.length) {
+        newest = list[list.length - 1].synced_at;
+        since = newest;
+      }
+      if (list.length < 500) break;
+    }
+    if (newest) await setMeta(CURSOR_KEY, newest);
+    if (changed) emit('data');
+
+    setStatus({ state: 'idle', lastSyncAt: Date.now() });
+    prefetchImages(c, userId);
+  } catch (e) {
+    const msg = String(e?.message ?? e);
+    setStatus({
+      state: 'error',
+      error: /fetch|network|Failed/i.test(msg)
+        ? 'Sunucuya ulaşılamadı. Supabase projen duraklatılmış olabilir (1 hafta kullanılmayınca olur): supabase.com panelinden "Restore" de.'
+        : /relation .*items|does not exist/i.test(msg)
+          ? "Veritabanı tablosu yok. schema.sql dosyasını Supabase SQL Editor'de çalıştır."
+          : msg,
+    });
+  }
+}
+
+/** Buluttan gelen kayıtları birleştirir. Değişen kayıt sayısını döndürür. */
+async function mergeRows(rows) {
+  if (!rows.length) return 0;
+  let n = 0;
+  await db.transaction('rw', db.questions, db.subjects, db.images, async () => {
+    for (const r of rows) {
+      const table = r.kind === 'question' ? db.questions : db.subjects;
+      const local = await table.get(r.id);
+      const remoteNewer = !local || r.updated_at > local.updatedAt || (!local.dirty && r.updated_at >= local.updatedAt);
+      if (!remoteNewer) continue;
+      await table.put({ ...r.data, deleted: r.deleted ? 1 : 0, dirty: 0 });
+      n++;
+      // Diğer cihazda silinen sorunun fotoğraflarını bu cihazdan da kaldır
+      if (r.kind === 'question' && r.deleted) await db.images.bulkDelete([r.data.imageId, r.data.solutionImageId].filter(Boolean));
+    }
+  });
+  return n;
+}
+
+/** Diğer cihazdan gelen soruların fotoğraflarını arka planda indirir (internetsiz de görünsün diye). */
+async function prefetchImages(c, userId) {
+  const qs = await allQuestions();
+  const ids = qs.flatMap((q) => [q.imageId, q.solutionImageId].filter(Boolean));
+  const have = new Set(await db.images.where('id').anyOf(ids).primaryKeys());
+  const missing = ids.filter((id) => !have.has(id));
+  if (!missing.length) return;
+  let got = 0;
+  const worker = async () => {
+    while (missing.length) {
+      const id = missing.shift();
+      if (await downloadImage(c, userId, id).catch(() => null)) got++;
+    }
+  };
+  await Promise.all([worker(), worker(), worker()]);
+  if (got) emit('data');
+}
+async function downloadImage(c, userId, id) {
+  const { data, error } = await c.storage.from(BUCKET).download(`${userId}/${id}`);
+  if (error || !data) throw error ?? new Error('indirilemedi');
+  await db.images.put({ id, blob: data, uploaded: 1 });
+  return data;
+}
+/** Cihazda olmayan bir fotoğrafı buluttan getirir. */
+async function fetchMissingImage(id) {
+  if (!syncConfigured() || !navigator.onLine) return null;
+  try {
+    const c = await getClient();
+    const s = await authSession();
+    if (!c || !s) return null;
+    return await downloadImage(c, s.user.id, id);
+  } catch {
+    return null;
+  }
+}
+/** Bulutta kullanılan fotoğraf alanı (bayt). Ücretsiz plan sınırı 1 GB. */
+async function storageUsage() {
+  const c = await getClient();
+  const s = await authSession();
+  if (!c || !s) return null;
+  let bytes = 0;
+  let files = 0;
+  for (let offset = 0; ; offset += 1000) {
+    const { data, error } = await c.storage.from(BUCKET).list(s.user.id, { limit: 1000, offset });
+    if (error) throw error;
+    for (const f of data ?? []) {
+      bytes += f.metadata?.size ?? 0;
+      files++;
+    }
+    if (!data || data.length < 1000) break;
+  }
+  return { bytes, files };
+}
+function startAutoSync() {
+  let t;
+  const soon = (ms = 4000) => {
+    clearTimeout(t);
+    t = setTimeout(() => syncNow(), ms);
+  };
+  on('local', () => soon());
+  window.addEventListener('online', () => soon(500));
+  document.addEventListener('visibilitychange', () => document.visibilityState === 'visible' && soon(500));
+  setInterval(() => document.visibilityState === 'visible' && syncNow(), 5 * 60 * 1000);
+  soon(800);
+}
+
+/* ---------------- Bildirim, onay paneli, geri tuşu ---------------- */
+const layer = $('#layer');
+let toastTimer;
+/** Ekranın altında kısa bir bildirim. `action` verilirse yanında bir düğme çıkar (ör. Geri al). */
+function toast(text, action) {
+  clearTimeout(toastTimer);
+  layer.querySelector('.toast')?.remove();
+  const el = h(
+    'div.toast',
+    { role: 'status' },
+    h('span', text),
+    action &&
+      h('button', {
+        onClick: () => {
+          el.remove();
+          action.run();
+        },
+      }, action.label),
+  );
+  layer.append(el);
+  toastTimer = setTimeout(() => el.remove(), action ? 5000 : 2600);
+}
+
+/**
+ * Açılan katman (resim görüntüleyici, alt panel) geçmişe bir kayıt ekler:
+ * Android'in geri tuşu/hareketi önce katmanı kapatır, sayfadan çıkmaz.
+ * Dönen fonksiyon, katman düğmeyle kapanınca eklenen kaydı geri alır (bitince çözülür).
+ */
+function backClosable(onBack) {
+  history.pushState({ overlay: 1 }, '');
+  let done = false;
+  const onPop = () => {
+    if (done) return;
+    done = true;
+    window.removeEventListener('popstate', onPop);
+    onBack();
+  };
+  window.addEventListener('popstate', onPop);
+  return () =>
+    new Promise((res) => {
+      if (done) return res();
+      done = true;
+      window.removeEventListener('popstate', onPop);
+      let t;
+      const fin = () => {
+        window.removeEventListener('popstate', fin);
+        clearTimeout(t);
+        res();
+      };
+      window.addEventListener('popstate', fin);
+      t = setTimeout(fin, 450);
+      history.back();
+    });
+}
+
+/** Alttan açılan onay paneli (tarayıcının çirkin "onayla" kutusu yerine). Onaylanırsa true döner. */
+function ask({ title, body, confirm, cancel = 'Vazgeç', danger }) {
+  return new Promise((resolve) => {
+    let closed = false;
+    let dismiss;
+    const close = async (v, viaBack) => {
+      if (closed) return;
+      closed = true;
+      wrap.remove();
+      document.removeEventListener('keydown', onKey);
+      if (!viaBack) await dismiss();
+      resolve(v);
+    };
+    const onKey = (e) => e.key === 'Escape' && close(false);
+    const ok = h('button.btn.' + (danger ? 'danger-fill' : 'primary'), { onClick: () => close(true) }, confirm);
+    const wrap = h(
+      'div.sheet-wrap',
+      h('div.scrim', { onClick: () => close(false) }),
+      h(
+        'div.sheet',
+        { role: 'alertdialog', 'aria-modal': 'true', 'aria-label': title },
+        h('h2', title),
+        body && h('div.sheet-body', body),
+        h('div.sheet-actions', h('button.btn', { onClick: () => close(false) }, cancel), ok),
+      ),
+    );
+    layer.append(wrap);
+    dismiss = backClosable(() => close(false, true));
+    document.addEventListener('keydown', onKey);
+    ok.focus();
+  });
+}
+
+/** Tam ekran, iki parmakla yakınlaştırılabilen görüntüleyici. */
+function openViewer(src) {
+  let t = { x: 0, y: 0, s: 1 };
+  const pts = new Map();
+  let start = null;
+  let lastTap = 0;
+  const img = h('img', { src, alt: '', draggable: 'false' });
+  const apply = () => (img.style.transform = `translate(${t.x}px, ${t.y}px) scale(${t.s})`);
+  const snapshot = () => {
+    const p = [...pts.values()];
+    const cx = p.reduce((a, b) => a + b.x, 0) / p.length;
+    const cy = p.reduce((a, b) => a + b.y, 0) / p.length;
+    const d = p.length > 1 ? Math.hypot(p[0].x - p[1].x, p[0].y - p[1].y) : 0;
+    start = { t: { ...t }, d, cx, cy };
+  };
+  let dismiss;
+  const close = (viaBack) => {
+    el.remove();
+    if (!viaBack) dismiss();
+  };
+  const el = h(
+    'div.viewer',
+    {
+      onPointerDown: (e) => {
+        e.target.setPointerCapture?.(e.pointerId);
+        pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+        snapshot();
+        if (pts.size === 1) {
+          const now = Date.now();
+          if (now - lastTap < 300) {
+            t = t.s > 1 ? { x: 0, y: 0, s: 1 } : { x: 0, y: 0, s: 2.5 };
+            apply();
+          }
+          lastTap = now;
+        }
+      },
+      onPointerMove: (e) => {
+        if (!pts.has(e.pointerId) || !start) return;
+        pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+        const p = [...pts.values()];
+        const cx = p.reduce((a, b) => a + b.x, 0) / p.length;
+        const cy = p.reduce((a, b) => a + b.y, 0) / p.length;
+        let s = start.t.s;
+        if (p.length > 1 && start.d > 0) s = Math.min(6, Math.max(1, (start.t.s * Math.hypot(p[0].x - p[1].x, p[0].y - p[1].y)) / start.d));
+        t = { s, x: start.t.x + (cx - start.cx), y: start.t.y + (cy - start.cy) };
+        apply();
+      },
+      onPointerUp: (e) => {
+        pts.delete(e.pointerId);
+        if (pts.size) snapshot();
+        else if (t.s <= 1.02) {
+          t = { x: 0, y: 0, s: 1 };
+          apply();
+        }
+      },
+      onPointerCancel: (e) => pts.delete(e.pointerId),
+    },
+    img,
+    h('button.viewer-close', { 'aria-label': 'Kapat', onPointerDown: (e) => e.stopPropagation(), onClick: () => close() }, icon('x', 22)),
+    h('div.viewer-hint', 'İki parmakla yakınlaştır · çift dokun'),
+  );
+  layer.append(el);
+  dismiss = backClosable(() => close(true));
+}
+
+/* ---------------- Ortak parçalar ---------------- */
+function goBack(fallback = '/') {
+  if (history.length > 1) history.back();
+  else go(fallback, { replace: true });
+}
+function topbar(title, { back, right } = {}) {
+  return h(
+    'header.topbar',
+    back && h('button.icon-btn', { 'aria-label': 'Geri', onClick: () => goBack(typeof back === 'string' ? back : '/') }, icon('back', 24)),
+    h('h1', title),
+    h('div.topbar-right', right),
+  );
+}
+const section = (title, hint, ...kids) => h('section.card', h('h2', title), hint && h('p.muted.small', hint), kids);
+const dot = (color) => h('span.dot', { style: { background: color } });
+
+/** Ders çipleri. `counts` verilirse her çipte sayı görünür. */
+function subjectChips({ subjects, value, onChange, allowAll, counts, cls = '' }) {
+  const wrap = h('div.chips' + cls);
+  const mk = (id, label, color) => {
+    const b = h(
+      'button.chip' + (value === id ? '.on' : ''),
+      { type: 'button', onClick: () => {
+        value = id;
+        for (const x of wrap.children) x.classList.toggle('on', x === b);
+        onChange(id);
+      } },
+      color && dot(color),
+      label,
+      counts && h('span.count', counts.get(id) ?? 0),
+    );
+    return b;
+  };
+  if (allowAll) wrap.append(h('button.chip' + (value === '' ? '.on' : ''), { type: 'button', onClick: (e) => {
+    value = '';
+    for (const x of wrap.children) x.classList.toggle('on', x === e.currentTarget);
+    onChange('');
+  } }, 'Tümü'));
+  for (const s of subjects) wrap.append(mk(s.id, s.name, s.color));
+  return wrap;
+}
+
+/* Kameradan / galeriden / Paylaş menüsünden gelen ve "Soru ekle" ekranını bekleyen fotoğraflar */
+let pendingFiles = [];
+
+/** Kamera / galeri seçicileri. Görünmez dosya kutusu düğmenin üstünde: dokunuş doğrudan seçiciyi açar. */
+function addButtons({ compact, onPick } = {}) {
+  const onFiles = (input) => {
+    const files = [...(input.files ?? [])];
+    input.value = ''; // aynı fotoğraf tekrar seçilebilsin
+    if (!files.length) return;
+    if (onPick) return onPick(files);
+    pendingFiles = files;
+    go('/ekle');
+  };
+  return h(
+    'div.add-row' + (compact ? '.compact' : ''),
+    h('label.btn.primary.big.file-btn', icon('camera', 22), 'Soru çek',
+      h('input', { type: 'file', accept: 'image/*', capture: 'environment', 'aria-label': 'Kamerayla soru çek', onChange: (e) => onFiles(e.target) })),
+    h('label.btn.big.file-btn', icon('image', 22), 'Galeriden',
+      h('input', { type: 'file', accept: 'image/*', multiple: true, 'aria-label': 'Galeriden fotoğraf seç', onChange: (e) => onFiles(e.target) })),
+  );
+}
+
+/** Ekrana girince yüklenen küçük resim. */
+let thumbObserver = null;
+function thumb(imageId) {
+  const el = h('div.thumb');
+  if (!thumbObserver) {
+    thumbObserver = new IntersectionObserver(
+      (entries) => {
+        for (const e of entries) {
+          if (!e.isIntersecting) continue;
+          thumbObserver.unobserve(e.target);
+          const box = e.target;
+          imageURL(box.dataset.img).then((u) => {
+            if (u) fill(box, h('img', { src: u, alt: '', draggable: 'false' }));
+            else fill(box, icon('cloud', 28));
+          });
+        }
+      },
+      { rootMargin: '300px' },
+    );
+    const obs = thumbObserver;
+    onCleanup(() => {
+      obs.disconnect();
+      if (thumbObserver === obs) thumbObserver = null;
+    });
+  }
+  el.dataset.img = imageId;
+  thumbObserver.observe(el);
+  return el;
+}
+
+/** Zorluk yıldızları. */
+function stars(value, onChange) {
+  const wrap = h('span.stars', { role: 'group', 'aria-label': 'Zorluk' });
+  const draw = () =>
+    fill(wrap, 
+      ...[1, 2, 3].map((i) =>
+        h('button' + (i <= value ? '.on' : ''), { type: 'button', 'aria-label': `Zorluk ${i}/3`, 'aria-pressed': String(i <= value), onClick: () => {
+          value = i;
+          draw();
+          onChange(i);
+        } }, icon('star', 24, { solid: i <= value, stroke: 1.6 })),
+      ),
+    );
+  draw();
+  return wrap;
+}
+
+/** Yapay zekâ çözümleri için çok basit, güvenli markdown gösterimi (HTML eklemez). */
+function markdown(text) {
+  const inline = (t) => {
+    const out = [];
+    const re = /\*\*(.+?)\*\*/g;
+    let last = 0;
+    let m;
+    while ((m = re.exec(t))) {
+      if (m.index > last) out.push(t.slice(last, m.index));
+      out.push(h('strong', m[1]));
+      last = m.index + m[0].length;
+    }
+    if (last < t.length) out.push(t.slice(last));
+    return out;
+  };
+  const wrap = h('div.md');
+  for (const raw of text.replace(/\r/g, '').split('\n')) {
+    const line = raw.trimEnd();
+    if (!line.trim()) {
+      wrap.append(h('div.md-gap'));
+      continue;
+    }
+    const hd = /^#{1,6}\s+(.*)$/.exec(line);
+    if (hd) {
+      wrap.append(h('h4', inline(hd[1])));
+      continue;
+    }
+    const li = /^\s*(?:[-*•]|\d+[.)])\s+(.*)$/.exec(line);
+    if (li) {
+      const num = /^\s*(\d+[.)])/.exec(line)?.[1];
+      wrap.append(h('div.md-li', h('span.md-bullet', num ?? '•'), h('span', inline(li[1]))));
+      continue;
+    }
+    wrap.append(h('p', inline(line)));
+  }
+  return wrap;
+}
+
+/* ---------------- İstatistikler ---------------- */
+/** Soru eklerken tek dokunuşla seçilen hata nedenleri (etiket olarak saklanır). */
+const REASONS = ['Konu eksiği', 'İşlem hatası', 'Dikkatsizlik', 'Süre yetmedi', 'Soruyu anlamadım'];
+const TR_DAYS = ['Paz', 'Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt'];
+const trCompare = (a, b) => a.localeCompare(b, 'tr');
+
+/** Önümüzdeki günlerde tekrar zamanı gelecek açık soru sayıları. Bugün, gecikmiş olanları da içerir. */
+function forecast(questions, days = 7, now = Date.now()) {
+  const today = startOfDay(now);
+  // Gün başlangıçları (öğlen üzerinden: yaz saati kaymalarına karşı)
+  const starts = Array.from({ length: days + 1 }, (_, i) => startOfDay(today + i * DAY + 12 * 3600 * 1000));
+  const out = starts.slice(0, days).map((start, i) => {
+    const d = new Date(start);
+    return { start, count: 0, today: i === 0, label: i === 0 ? 'Bugün' : TR_DAYS[d.getDay()], date: d.getDate() };
+  });
+  for (const q of questions) {
+    if (q.deleted || q.status !== 'open') continue;
+    if (q.nextReviewAt < starts[1]) {
+      out[0].count++;
+      continue;
+    }
+    for (let i = 1; i < days; i++) {
+      if (q.nextReviewAt >= starts[i] && q.nextReviewAt < starts[i + 1]) {
+        out[i].count++;
+        break;
+      }
+    }
+  }
+  return out;
+}
+/** Bugünden sonraki ilk tekrar günü ve o gün kaç soru olduğu. */
+function nextReview(questions, now = Date.now()) {
+  const tomorrow = startOfDay(now) + DAY;
+  let first = Infinity;
+  for (const q of questions) if (!q.deleted && q.status === 'open' && q.nextReviewAt >= tomorrow) first = Math.min(first, q.nextReviewAt);
+  if (first === Infinity) return null;
+  const day = startOfDay(first);
+  const count = questions.filter((q) => !q.deleted && q.status === 'open' && startOfDay(q.nextReviewAt) === day).length;
+  return { at: first, count };
+}
+/** En çok açık sorusu olan konular (çoktan aza). */
+function weakTopics(questions, limit = 5) {
+  const m = new Map();
+  for (const q of questions) {
+    if (q.deleted || q.status !== 'open' || !q.topic.trim()) continue;
+    const topic = q.topic.trim();
+    const key = q.subjectId + '\u0000' + topic.toLocaleLowerCase('tr');
+    const cur = m.get(key) ?? { subjectId: q.subjectId, topic, count: 0 };
+    cur.count++;
+    m.set(key, cur);
+  }
+  return [...m.values()].sort((a, b) => b.count - a.count || trCompare(a.topic, b.topic)).slice(0, limit);
+}
+/** Açık sorulardaki hata nedenleri (çoktan aza). */
+function reasonStats(questions) {
+  const counts = new Map(REASONS.map((r) => [r, 0]));
+  for (const q of questions) {
+    if (q.deleted || q.status !== 'open') continue;
+    for (const t of q.tags) if (counts.has(t)) counts.set(t, counts.get(t) + 1);
+  }
+  return [...counts.entries()].filter(([, n]) => n > 0).map(([reason, count]) => ({ reason, count })).sort((a, b) => b.count - a.count);
+}
+/** Aralıklı tekrar aşamalarındaki soru sayıları. */
+function stageCounts(questions) {
+  const open = Array.from({ length: MAX_BOX }, () => 0);
+  let solved = 0;
+  for (const q of questions) {
+    if (q.deleted) continue;
+    if (q.status === 'solved') solved++;
+    else open[Math.min(Math.max(q.box, 0), MAX_BOX - 1)]++;
+  }
+  return { open, solved };
+}
+/** Bir dersin konuları, kullanım sıklığına göre: [[konu, sayı], ...] */
+function topicsBySubject(questions, subjectId, status) {
+  const m = new Map();
+  for (const q of questions) {
+    if (q.deleted || q.subjectId !== subjectId || !q.topic.trim()) continue;
+    if (status && q.status !== status) continue;
+    const t = q.topic.trim();
+    m.set(t, (m.get(t) ?? 0) + 1);
+  }
+  return [...m.entries()].sort((a, b) => b[1] - a[1] || trCompare(a[0], b[0]));
+}
+
+/* ---------------- Kırpma (Cropper.js) ---------------- */
+/** Fotoğrafı kırpma / döndürme ekranı. Sonuç sıkıştırılmış olarak onDone'a gelir. */
+function cropEditor(file, { onDone, onCancel, doneLabel = 'Devam' }) {
+  const url = URL.createObjectURL(file);
+  let cropper = null;
+  const area = h('div.crop-area', h('span.small', 'Yükleniyor…'));
+  const destroy = () => {
+    cropper?.destroy();
+    cropper = null;
+    URL.revokeObjectURL(url);
+  };
+  onCleanup(destroy);
+  loadCss('vendor/cropper.min.css');
+  loadScript('vendor/cropper.min.js')
+    .then(() => {
+      const img = h('img', { alt: '' });
+      img.onload = () => {
+        cropper = new Cropper(img, {
+          viewMode: 1, autoCropArea: 1, background: false, movable: false, zoomable: true, zoomOnWheel: false,
+          dragMode: 'crop', responsive: true, checkOrientation: true,
+        });
+      };
+      img.src = url;
+      fill(area, img);
+    })
+    .catch((e) => fill(area, h('span.small', e.message)));
+
+  const buttons = [];
+  const setBusy = (b) => buttons.forEach((x) => (x.disabled = b));
+  const done = h('button.btn.primary', { onClick: () => finish(false) }, doneLabel);
+  const finish = async (whole) => {
+    setBusy(true);
+    done.textContent = 'Hazırlanıyor…';
+    try {
+      const out =
+        whole || !cropper
+          ? await compressBlob(file)
+          : await compressCanvas(cropper.getCroppedCanvas({ maxWidth: 4000, maxHeight: 4000, imageSmoothingQuality: 'high', fillColor: '#fff' }));
+      destroy();
+      onDone(out);
+    } catch (e) {
+      toast('Görsel hazırlanamadı: ' + e.message);
+      setBusy(false);
+      done.textContent = doneLabel;
+    }
+  };
+  const rotL = h('button.icon-btn', { 'aria-label': 'Sola döndür', title: 'Sola döndür', onClick: () => cropper?.rotate(-90) }, icon('rotL', 22));
+  const rotR = h('button.icon-btn', { 'aria-label': 'Sağa döndür', title: 'Sağa döndür', onClick: () => cropper?.rotate(90) }, icon('rotR', 22));
+  const reset = h('button.btn.small', { onClick: () => cropper?.reset() }, 'Sıfırla');
+  const whole = h('button.btn.small', { onClick: () => finish(true) }, 'Kırpmadan kullan');
+  const cancel = h('button.btn', { onClick: () => {
+    destroy();
+    onCancel();
+  } }, 'Vazgeç');
+  buttons.push(rotL, rotR, reset, whole, cancel, done);
+  return h('div.crop', area, h('div.crop-tools', rotL, rotR, reset, whole), h('div.crop-actions', cancel, done));
+}
+
+/* ---------------- Soru bilgileri formu ---------------- */
+const parseTags = (s) => [...new Set(s.split(',').map((t) => t.trim()).filter(Boolean))];
+
+/**
+ * Ders / konu / kaynak / hata nedeni / zorluk / etiket / not alanları.
+ * `value` nesnesini yerinde günceller ve her değişiklikte onChange(value) çağırır.
+ * Daha önce yazılan konu ve kaynaklar tek dokunuşla seçilebilir.
+ */
+function questionForm(value, onChange, { subjects, questions }) {
+  const set = (patch) => {
+    Object.assign(value, patch);
+    onChange(value);
+  };
+
+  const topicList = h('datalist', { id: 'topic-list' });
+  const topicChips = h('div.chips.small.wrap');
+  const topicInput = h('input', {
+    list: 'topic-list', value: value.topic, placeholder: 'ör. Türev, Hareket, Paragraf', autocomplete: 'off',
+    onInput: (e) => {
+      set({ topic: e.target.value });
+      markTopic();
+    },
+  });
+  const markTopic = () => {
+    for (const b of topicChips.children) b.classList.toggle('on', b.textContent === value.topic.trim());
+  };
+  const drawTopics = () => {
+    const tops = topicsBySubject(questions, value.subjectId);
+    fill(topicList, ...tops.map(([t]) => h('option', { value: t })));
+    fill(topicChips, 
+      ...tops.slice(0, 8).map(([t]) =>
+        h('button.chip', { type: 'button', onClick: () => {
+          topicInput.value = t;
+          set({ topic: t });
+          markTopic();
+        } }, t),
+      ),
+    );
+    topicChips.hidden = !tops.length;
+    markTopic();
+  };
+  drawTopics();
+
+  const sources = [...new Set(questions.map((q) => q.source.trim()).filter(Boolean))].sort(trCompare);
+  const allTags = [...new Set(questions.flatMap((q) => q.tags).filter((t) => !REASONS.includes(t)))].sort(trCompare);
+
+  const reasonChips = h(
+    'div.chips.small.wrap',
+    REASONS.map((r) =>
+      h('button.chip' + (value.tags.includes(r) ? '.on' : ''), { type: 'button', 'aria-pressed': String(value.tags.includes(r)), onClick: (e) => {
+        const isOn = !value.tags.includes(r);
+        set({ tags: isOn ? [...value.tags, r] : value.tags.filter((t) => t !== r) });
+        e.currentTarget.classList.toggle('on', isOn);
+        e.currentTarget.setAttribute('aria-pressed', String(isOn));
+      } }, r),
+    ),
+  );
+
+  return h(
+    'div.form',
+    h('div.field', h('span', 'Ders'), subjectChips({ subjects, value: value.subjectId, onChange: (id) => {
+      set({ subjectId: id });
+      drawTopics();
+    } })),
+    h('label.field', h('span', 'Konu'), topicInput, topicList),
+    topicChips,
+    h('label.field', h('span', 'Kaynak'),
+      h('input', { list: 'source-list', value: value.source, placeholder: 'ör. 345 TYT Mat, Deneme 5', autocomplete: 'off', onInput: (e) => set({ source: e.target.value }) }),
+      h('datalist', { id: 'source-list' }, sources.map((s) => h('option', { value: s })))),
+    h('div.field', h('span', 'Neden yapamadın?'), reasonChips),
+    h('div.field-row',
+      h('div.field', h('span', 'Zorluk'), stars(value.difficulty, (d) => set({ difficulty: d }))),
+      h('label.field.grow', h('span', 'Diğer etiketler (virgülle)'),
+        h('input', {
+          list: 'tag-list', value: value.tags.filter((t) => !REASONS.includes(t)).join(', '), placeholder: 'ör. deneme 3, tekrar bak', autocomplete: 'off',
+          onInput: (e) => set({ tags: [...value.tags.filter((t) => REASONS.includes(t)), ...parseTags(e.target.value)] }),
+        }),
+        h('datalist', { id: 'tag-list' }, allTags.map((t) => h('option', { value: t })))),
+    ),
+    h('label.field', h('span', 'Not'),
+      h('textarea', { rows: 2, value: value.note, placeholder: 'Takıldığın yer, dikkat etmen gereken nokta…', onInput: (e) => set({ note: e.target.value }) })),
+  );
+}
+
+/* ---------------- Yapay zekâ ---------------- */
+/** Şablondaki {ders}, {konu}, {kaynak}, {not} vb. alanları doldurur. */
+function buildPrompt(tpl, q, subjectName) {
+  const konu = q.topic.trim();
+  const not = q.note.trim();
+  return tpl.text
+    .replaceAll('{ders}', subjectName || 'aşağıdaki')
+    .replaceAll('{konu_tire}', konu ? ` – ${konu}` : '')
+    .replaceAll('{konu}', konu)
+    .replaceAll('{kaynak}', q.source.trim())
+    .replaceAll('{not_satiri}', not ? `\n\nNotum: ${not}` : '')
+    .replaceAll('{not}', not);
+}
+async function copyText(text) {
+  try {
+    await navigator.clipboard.writeText(text);
+    return true;
+  } catch {
+    return false;
+  }
+}
+/**
+ * Soruyu görsel + istem olarak paylaş menüsüne gönderir (Claude / ChatGPT / Gemini uygulamaları listede çıkar).
+ * Bazı uygulamalar görselle gelen metni almıyor; o yüzden istem önce panoya kopyalanır.
+ */
+async function shareQuestionToAi(image, prompt, copyFirst) {
+  if (copyFirst) await copyText(prompt);
+  const file = new File([image], `soru.${extFor(image)}`, { type: image.type || 'image/jpeg' });
+  const data = { files: [file], text: prompt };
+  if (navigator.canShare?.(data)) {
+    try {
+      await navigator.share(data);
+      return 'shared';
+    } catch (e) {
+      if (e.name === 'AbortError') return 'cancelled';
+      throw e;
+    }
+  }
+  // Paylaşımı desteklemeyen yerlerde (bilgisayar): görseli indir, istem panoda.
+  downloadBlob(file, file.name);
+  return 'downloaded';
+}
+
+/* Gemini API ücretsiz katmanı: anahtar Google AI Studio'dan alınır; faturalandırma açılmadıkça ücret çıkmaz. */
+const GEMINI = 'https://generativelanguage.googleapis.com/v1beta';
+class AiError extends Error {
+  constructor(kind, message) {
+    super(message);
+    this.kind = kind;
+  }
+}
+const FORMAT_RULES =
+  '\n\nBiçim kuralları: LaTeX KULLANMA. Matematiği düz metinle yaz (ör. x^2, √3, π, 3/4, ≤). ' +
+  'Başlıklar için satır başına "## " koyabilirsin, önemli yerleri **kalın** yazabilirsin. ' +
+  'En son satır "Cevap: ..." şeklinde olsun.';
+function classifyAi(status, body) {
+  const msg = body?.error?.message ?? `HTTP ${status}`;
+  const st = body?.error?.status ?? '';
+  if (status === 429 || st === 'RESOURCE_EXHAUSTED')
+    return new AiError('quota', 'Gemini ücretsiz kotası şu an dolu. Biraz sonra tekrar dene ya da soruyu yapay zekâ uygulamasına paylaş.');
+  if (status === 400 && /api key/i.test(msg)) return new AiError('bad-key', "Gemini API anahtarı geçersiz. Ayarlar'dan kontrol et.");
+  if (status === 401 || status === 403) return new AiError('bad-key', 'Gemini API anahtarı reddedildi: ' + msg);
+  if (status === 404) return new AiError('model', "Model bulunamadı. Ayarlar'dan başka bir model seç.");
+  return new AiError('other', msg);
+}
+async function geminiCall(path, key, init = {}) {
+  if (!key) throw new AiError('no-key', "Önce Ayarlar'dan ücretsiz Gemini API anahtarını gir.");
+  if (!navigator.onLine) throw new AiError('offline', 'İnternet bağlantısı yok.');
+  let res;
+  try {
+    res = await fetch(GEMINI + path, { ...init, headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key, ...(init.headers ?? {}) } });
+  } catch {
+    throw new AiError('offline', "Gemini'ye bağlanılamadı. İnterneti kontrol et.");
+  }
+  const body = await res.json().catch(() => null);
+  if (!res.ok) throw classifyAi(res.status, body);
+  return body;
+}
+async function solveWithGemini({ key, model, image, prompt }) {
+  const data = await blobToBase64(image);
+  const body = await geminiCall(`/models/${encodeURIComponent(model)}:generateContent`, key, {
+    method: 'POST',
+    body: JSON.stringify({
+      contents: [{ role: 'user', parts: [{ inline_data: { mime_type: image.type || 'image/jpeg', data } }, { text: prompt + FORMAT_RULES }] }],
+      generationConfig: { temperature: 0.2 },
+    }),
+  });
+  const text = (body?.candidates?.[0]?.content?.parts ?? []).map((p) => p.text ?? '').join('').trim();
+  if (!text) {
+    const reason = body?.candidates?.[0]?.finishReason ?? body?.promptFeedback?.blockReason;
+    throw new AiError('other', 'Yapay zekâ boş yanıt döndü' + (reason ? ` (${reason})` : '') + '.');
+  }
+  return text;
+}
+/** Anahtarla kullanılabilen, görsel+metin üretebilen modelleri listeler (anahtar testi için de kullanılır). */
+async function listGeminiModels(key) {
+  const body = await geminiCall('/models?pageSize=200', key);
+  return (body?.models ?? [])
+    .filter((m) => m.supportedGenerationMethods?.includes('generateContent'))
+    .map((m) => String(m.name).replace(/^models\//, ''))
+    .filter((n) => /gemini/i.test(n) && !/embedding|tts|image-generation|live|audio/i.test(n));
+}
+
+/**
+ * Soru ekranındaki yapay zekâ kartı:
+ *  1) "Yapay zekâya sor" → paylaş menüsü (Claude / ChatGPT / Gemini uygulaması), istem hazır. Ücretsiz, her zaman çalışır.
+ *  2) "Uygulamada çöz" → Gemini ücretsiz API; çözüm soruya kaydedilir.
+ */
+function aiPanel(q, subjectName) {
+  let tplId = S.defaultPromptId;
+  let busy = null;
+  let err = null;
+  let showPrompt = false;
+  const el = h('section.card.ai');
+  const tpl = () => S.prompts.find((p) => p.id === tplId) ?? S.prompts[0];
+  const prompt = () => (tpl() ? buildPrompt(tpl(), q, subjectName) : '');
+
+  const share = async () => {
+    busy = 'share';
+    draw();
+    try {
+      const img = await getImageBlob(q.imageId);
+      if (!img) return toast('Fotoğraf bu cihazda yok, önce eşitle');
+      const r = await shareQuestionToAi(img, prompt(), S.copyPromptOnShare);
+      if (r === 'downloaded') toast('Fotoğraf indirildi, istem panoya kopyalandı');
+      else if (r === 'shared' && S.copyPromptOnShare) toast('İstem panoda — metin gelmezse yapıştır');
+    } catch (e) {
+      toast('Paylaşılamadı: ' + e.message);
+    } finally {
+      busy = null;
+      draw();
+    }
+  };
+  const solve = async () => {
+    err = null;
+    busy = 'ai';
+    draw();
+    try {
+      const img = await getImageBlob(q.imageId);
+      if (!img) throw new AiError('other', 'Fotoğraf bu cihazda yok, önce eşitle.');
+      const text = await solveWithGemini({ key: S.geminiKey, model: S.geminiModel, image: img, prompt: prompt() });
+      await updateQuestion(q.id, { aiSolution: text, aiModel: S.geminiModel });
+      q = (await db.questions.get(q.id)) ?? q;
+    } catch (e) {
+      err = e instanceof AiError ? e : new AiError('other', String(e.message));
+    } finally {
+      busy = null;
+      draw();
+    }
+  };
+
+  function draw() {
+    fill(el, 
+      h('h2', 'Yapay zekâ ile çöz'),
+      S.prompts.length > 1 &&
+        h('div.chips', S.prompts.map((p) => h('button.chip' + (p.id === tpl()?.id ? '.on' : ''), { onClick: () => {
+          tplId = p.id;
+          draw();
+        } }, p.name))),
+      h('div.ai-buttons',
+        h('button.btn.primary', { disabled: !!busy, onClick: share },
+          h('span.bl', icon('share', 18), busy === 'share' ? 'Hazırlanıyor…' : 'Yapay zekâya sor'), h('small', 'Claude · ChatGPT · Gemini uygulaması')),
+        h('button.btn', { disabled: !!busy, onClick: solve },
+          h('span.bl', icon('spark', 18), busy === 'ai' ? 'Çözülüyor…' : q.aiSolution ? 'Yeniden çöz' : 'Uygulamada çöz'), h('small', 'Gemini ücretsiz API'))),
+      h('button.link.small', { onClick: () => {
+        showPrompt = !showPrompt;
+        draw();
+      } }, showPrompt ? 'İstemi gizle' : 'Gönderilecek istemi gör'),
+      showPrompt &&
+        h('div.prompt-box', h('pre', prompt()), h('button.btn.small', { onClick: () => copyText(prompt()).then(() => toast('İstem kopyalandı')) }, 'Kopyala')),
+      err &&
+        h('div.error-box',
+          h('p', err.message),
+          ['no-key', 'bad-key', 'model'].includes(err.kind) && h('a.btn.small', { href: '#/ayarlar?bolum=yapay-zeka' }, 'Ayarlara git'),
+          h('button.btn.small.primary', { onClick: share }, icon('share', 16), 'Bunun yerine uygulamaya paylaş')),
+      q.aiSolution &&
+        h('div.ai-solution',
+          h('div.ai-solution-head',
+            h('span.muted.small', 'Gemini çözümü' + (q.aiModel ? ` (${q.aiModel})` : '')),
+            h('button.link.small', { onClick: () => copyText(q.aiSolution).then(() => toast('Çözüm kopyalandı')) }, 'Kopyala'),
+            h('button.link.small.danger', { onClick: async () => {
+              if (!(await ask({ title: 'Yapay zekâ çözümü silinsin mi?', confirm: 'Sil', danger: true }))) return;
+              await updateQuestion(q.id, { aiSolution: undefined, aiModel: undefined });
+              q = (await db.questions.get(q.id)) ?? q;
+              draw();
+            } }, 'Sil')),
+          markdown(q.aiSolution)),
+    );
+  }
+  draw();
+  el.update = (nq) => {
+    q = nq;
+    if (!busy) draw();
+  };
+  return el;
+}
+
+/* ---------------- PDF ----------------
+   Türkçe karakterler jsPDF'in yerleşik fontlarında bozulduğu için
+   her sayfa önce canvas'a çizilir, sonra PDF'e resim olarak eklenir. */
+const PW = 1240; // A4 @ 150 dpi
+const PH = 1754;
+const PM = 70; // kenar boşluğu
+const PCW = PW - 2 * PM;
+const PFONT = '"IBM Plex Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
+
+class PageWriter {
+  constructor(footer) {
+    this.footer = footer;
+    this.pdf = new window.jspdf.jsPDF({ unit: 'mm', format: 'a4', compress: true });
+    this.canvas = document.createElement('canvas');
+    this.canvas.width = PW;
+    this.canvas.height = PH;
+    this.ctx = this.canvas.getContext('2d');
+    this.pageNo = 0;
+    this.newCanvas();
+  }
+  newCanvas() {
+    this.ctx.fillStyle = '#fff';
+    this.ctx.fillRect(0, 0, PW, PH);
+    this.y = PM;
+    this.pageNo++;
+    this.hasContent = false;
+  }
+  flush() {
+    const ctx = this.ctx;
+    ctx.fillStyle = '#8a8a8a';
+    ctx.font = `22px ${PFONT}`;
+    ctx.textAlign = 'center';
+    ctx.fillText(`${this.footer} · ${this.pageNo}`, PW / 2, PH - 35);
+    ctx.textAlign = 'left';
+    if (this.pageNo > 1) this.pdf.addPage();
+    this.pdf.addImage(this.canvas.toDataURL('image/jpeg', 0.85), 'JPEG', 0, 0, 210, 297);
+  }
+  newPage() {
+    this.flush();
+    this.newCanvas();
+  }
+  remaining() {
+    return PH - PM - 30 - this.y;
+  }
+  ensure(hh) {
+    if (this.hasContent && this.remaining() < hh) this.newPage();
+  }
+  text(t, opts = {}) {
+    const size = opts.size ?? 26;
+    const lh = Math.round(size * 1.35);
+    const ctx = this.ctx;
+    const font = `${opts.bold ? '700 ' : ''}${size}px ${PFONT}`;
+    ctx.font = font;
+    for (const para of t.replace(/\r/g, '').split('\n')) {
+      for (const line of wrapText(ctx, para.replace(/\*\*/g, ''), PCW)) {
+        this.ensure(lh);
+        ctx.font = font;
+        ctx.fillStyle = opts.color ?? '#0a0a0a';
+        ctx.fillText(line, PM, this.y + size);
+        this.y += lh;
+        this.hasContent = true;
+      }
+    }
+    this.y += opts.gap ?? 6;
+  }
+  image(img, maxH) {
+    const scale = Math.min(PCW / img.naturalWidth, maxH / img.naturalHeight, 2.5);
+    const w = img.naturalWidth * scale;
+    const hh = img.naturalHeight * scale;
+    this.ensure(hh);
+    this.ctx.drawImage(img, PM, this.y, w, hh);
+    this.ctx.strokeStyle = '#e2e2e2';
+    this.ctx.lineWidth = 2;
+    this.ctx.strokeRect(PM, this.y, w, hh);
+    this.y += hh + 14;
+    this.hasContent = true;
+  }
+  separator() {
+    if (!this.hasContent) return;
+    this.y += 10;
+    this.ctx.strokeStyle = '#cfcfcf';
+    this.ctx.setLineDash([10, 8]);
+    this.ctx.beginPath();
+    this.ctx.moveTo(PM, this.y);
+    this.ctx.lineTo(PW - PM, this.y);
+    this.ctx.stroke();
+    this.ctx.setLineDash([]);
+    this.y += 24;
+  }
+}
+function wrapText(ctx, text, maxW) {
+  if (!text) return [''];
+  const lines = [];
+  let line = '';
+  for (const w of text.split(/(\s+)/)) {
+    const test = line + w;
+    if (ctx.measureText(test).width > maxW && line.trim()) {
+      lines.push(line.trimEnd());
+      line = w.trimStart();
+      // tek kelime bile sığmıyorsa harf harf böl
+      while (ctx.measureText(line).width > maxW) {
+        let i = line.length;
+        while (i > 1 && ctx.measureText(line.slice(0, i)).width > maxW) i--;
+        lines.push(line.slice(0, i));
+        line = line.slice(i);
+      }
+    } else line = test;
+  }
+  if (line.trim()) lines.push(line.trimEnd());
+  return lines;
+}
+const solutionText = (q) => [q.solutionNote.trim(), q.aiSolution?.trim()].filter(Boolean).join('\n\n');
+
+async function buildPdf(questions, subjectMap, opts, onProgress) {
+  await loadScript('vendor/jspdf.umd.min.js');
+  await document.fonts?.load?.(`700 20px ${PFONT}`).catch(() => {});
+  const date = new Date().toLocaleDateString('tr-TR');
+  const pw = new PageWriter(`${opts.title} · ${date}`);
+  pw.text(opts.title, { size: 44, bold: true, gap: 2 });
+  pw.text(`${questions.length} soru · ${date}`, { size: 24, color: '#6b6b6b', gap: 20 });
+  const slot = (PH - 2 * PM - 40) / opts.perPage;
+  const drawImg = async (id, maxH) => {
+    const blob = await getImageBlob(id);
+    if (!blob) return false;
+    const img = await loadImage(blob);
+    pw.image(img, maxH);
+    URL.revokeObjectURL(img.src);
+    return true;
+  };
+  for (let i = 0; i < questions.length; i++) {
+    const q = questions[i];
+    onProgress?.(i, questions.length);
+    const s = subjectMap.get(q.subjectId);
+    const head = `${i + 1}.  ` + [s?.name, q.topic].filter(Boolean).join(' · ');
+    const sub = [q.source, '★'.repeat(q.difficulty)].filter(Boolean).join(' · ');
+    const headerH = 90;
+    const imgMax = Math.max(250, slot - headerH - (opts.includeNotes && q.note ? 60 : 0) - 40);
+    // Başlık fotoğrafından ayrı sayfada kalmasın: önce fotoğrafın yüksekliğini hesapla
+    const blob = await getImageBlob(q.imageId);
+    const img = blob ? await loadImage(blob) : null;
+    const imgH = img ? img.naturalHeight * Math.min(PCW / img.naturalWidth, imgMax / img.naturalHeight, 2.5) + 14 : 40;
+    if (pw.hasContent && pw.remaining() < headerH + imgH + (i > 0 ? 34 : 0)) pw.newPage();
+    else if (i > 0) pw.separator();
+    pw.text(head, { size: 28, bold: true, gap: 0 });
+    if (sub) pw.text(sub, { size: 22, color: '#6b6b6b', gap: 4 });
+    if (img) {
+      pw.image(img, imgMax);
+      URL.revokeObjectURL(img.src);
+    } else pw.text('(fotoğraf bu cihazda yok)', { color: '#d7263d' });
+    if (opts.includeNotes && q.note.trim()) pw.text('Not: ' + q.note.trim(), { size: 22, color: '#333333' });
+    if (opts.includeSolutions && !opts.solutionsAtEnd) {
+      const sol = solutionText(q);
+      if (q.solutionImageId || sol) pw.text('Çözüm:', { size: 24, bold: true, color: '#1e8a5a', gap: 2 });
+      if (q.solutionImageId) await drawImg(q.solutionImageId, imgMax);
+      if (sol) pw.text(sol, { size: 22, color: '#1a1a1a' });
+    }
+  }
+  if (opts.includeSolutions && opts.solutionsAtEnd) {
+    pw.newPage();
+    pw.text('Cevap anahtarı / Çözümler', { size: 36, bold: true, gap: 16 });
+    for (let i = 0; i < questions.length; i++) {
+      const q = questions[i];
+      const sol = solutionText(q);
+      if (!sol && !q.solutionImageId) continue;
+      pw.separator();
+      pw.text(`${i + 1}. soru`, { size: 26, bold: true, gap: 2 });
+      if (q.solutionImageId) await drawImg(q.solutionImageId, 600);
+      if (sol) pw.text(sol, { size: 22 });
+    }
+  }
+  onProgress?.(questions.length, questions.length);
+  pw.flush();
+  return pw.pdf.output('blob');
+}
+
+/* ---------------- Dosya paylaşma / indirme / yedek ---------------- */
+/** İndirilen dosya adında Türkçe harfler bazı cihazlarda adı bozuyor: ASCII'ye çevir. */
+const asciiName = (n) =>
+  n.replace(/[ıİğĞüÜşŞöÖçÇ]/g, (c) => ({ ı: 'i', İ: 'I', ğ: 'g', Ğ: 'G', ü: 'u', Ü: 'U', ş: 's', Ş: 'S', ö: 'o', Ö: 'O', ç: 'c', Ç: 'C' })[c]);
+function downloadBlob(blob, name) {
+  const a = h('a', { href: URL.createObjectURL(blob), download: asciiName(name) });
+  document.body.append(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 10_000);
+}
+/** Dosyayı paylaş menüsüyle gönderir (Drive'a, WhatsApp'a vb.), olmazsa indirir. */
+async function shareOrDownload(blob, name, type) {
+  const file = new File([blob], name, { type });
+  if (navigator.canShare?.({ files: [file] })) {
+    try {
+      await navigator.share({ files: [file], title: name });
+      return;
+    } catch (e) {
+      if (e.name === 'AbortError') return;
+    }
+  }
+  downloadBlob(blob, name);
+}
+/** Tüm veriyi tek bir ZIP dosyasına yedekler (buluttan bağımsız güvence). */
+async function exportBackup(onProgress) {
+  await loadScript('vendor/jszip.min.js');
+  const zip = new JSZip();
+  const questions = await allQuestions();
+  const subjects = await db.subjects.where('deleted').equals(0).toArray();
+  zip.file('data.json', JSON.stringify({ app: 'makonu', version: 1, exportedAt: new Date().toISOString(), questions, subjects }, null, 1));
+  const ids = questions.flatMap((q) => [q.imageId, q.solutionImageId].filter(Boolean));
+  const folder = zip.folder('images');
+  let i = 0;
+  for (const id of ids) {
+    const img = await db.images.get(id);
+    if (img) folder.file(id, img.blob);
+    if (++i % 20 === 0) onProgress?.(`Fotoğraflar: ${i}/${ids.length}`);
+  }
+  onProgress?.('Sıkıştırılıyor…');
+  return zip.generateAsync({ type: 'blob', compression: 'STORE' });
+}
+async function importBackup(file) {
+  await loadScript('vendor/jszip.min.js');
+  const zip = await JSZip.loadAsync(file);
+  const json = await zip.file('data.json')?.async('string');
+  if (!json) throw new Error('Bu dosya bir Makonu yedeği değil.');
+  const data = JSON.parse(json);
+  if (data.app !== 'makonu' && data.app !== 'baykus') throw new Error('Bu dosya bir Makonu yedeği değil.');
+  let qn = 0;
+  for (const s of data.subjects) {
+    const cur = await db.subjects.get(s.id);
+    if (!cur || cur.updatedAt <= s.updatedAt) await db.subjects.put({ ...s, dirty: 1 });
+  }
+  for (const q of data.questions) {
+    const cur = await db.questions.get(q.id);
+    if (cur && cur.updatedAt > q.updatedAt) continue;
+    for (const id of [q.imageId, q.solutionImageId]) {
+      if (!id || (await db.images.get(id))) continue;
+      const buf = await zip.file('images/' + id)?.async('uint8array');
+      if (buf) await db.images.put({ id, blob: new Blob([buf], { type: sniffType(buf) }), uploaded: 0 });
+    }
+    await db.questions.put({ ...q, dirty: 1 });
+    qn++;
+  }
+  notify();
+  return qn;
+}
+function sniffType(b) {
+  if (b[0] === 0xff && b[1] === 0xd8) return 'image/jpeg';
+  if (b[0] === 0x89 && b[1] === 0x50) return 'image/png';
+  if (b[8] === 0x57 && b[9] === 0x45 && b[10] === 0x42 && b[11] === 0x50) return 'image/webp';
+  return 'application/octet-stream';
+}
+/** Service worker'ın Paylaş menüsünden aldığı fotoğrafları okur ve önbellekten siler. */
+async function takeSharedFiles() {
+  if (!('caches' in window)) return [];
+  const cache = await caches.open('makonu-shared');
+  const keys = [...(await cache.keys())].sort((a, b) => trCompare(a.url, b.url));
+  const out = [];
+  for (const k of keys) {
+    const res = await cache.match(k);
+    if (res) out.push(await res.blob());
+    await cache.delete(k);
+  }
+  return out;
+}
+
+/* ================================================================
+   EKRANLAR
+   ================================================================ */
+/** Async işler bittiğinde ekran hâlâ açık mı? */
+const liveCheck = () => {
+  const sc = scope;
+  return () => sc.alive;
+};
+let installEvt = null; // "Ana ekrana yükle" isteği (Chrome bir kez verir)
+
+function syncBadge() {
+  const el = h('a.sync-badge', { href: '#/ayarlar?bolum=senkron' });
+  const draw = () => {
+    const map = {
+      off: ['', ''], 'signed-out': ['Giriş yapılmadı', 'warn'], idle: ['Eşitlendi', 'ok'],
+      syncing: ['Eşitleniyor…', ''], error: ['Eşitleme hatası', 'err'], offline: ['Çevrimdışı', 'warn'],
+    };
+    const [text, cls] = map[syncStatus.state] ?? ['', ''];
+    el.hidden = !text;
+    el.className = 'sync-badge ' + cls;
+    fill(el, icon('cloud', 14), text);
+  };
+  draw();
+  onCleanup(on('sync', draw));
+  return el;
+}
+
+/* ---------------- Ana sayfa ---------------- */
+/** Gün baloncuğunun koyuluğu: soru sayısı arttıkça koyulaşır (sabit eşikler: günden güne karşılaştırılabilir). */
+const dayLevel = (n) => (n === 0 ? 0 : n <= 2 ? 1 : n <= 5 ? 2 : n <= 9 ? 3 : 4);
+
+function reviewHero(all, sMap) {
+  const days = forecast(all);
+  const due = days[0].count;
+  const next = due ? null : nextReview(all);
+  const week = days.reduce((a, d) => a + d.count, 0);
+  const text = due
+    ? 'soru bugün tekrarını bekliyor'
+    : next
+      ? `Bugünlük tekrar yok. Sıradaki ${describeNext(next.at)}: ${next.count} soru.`
+      : all.length
+        ? 'Tekrar bekleyen soru yok.'
+        : 'Eklediğin sorular ertesi gün burada tekrarına gelir.';
+  return h(
+    'section.hero' + (due ? '.is-due' : ''),
+    h('div.hero-top',
+      h('div.hero-text', h('span.hero-num', due), h('p', text)),
+      due > 0 &&
+        h('button.btn.primary', { onClick: () => {
+          const qs = all.filter(isDueToday);
+          startSession(qs.map((q) => q.id), 'due', [...new Set(qs.map((q) => sMap.get(q.subjectId)?.color).filter(Boolean))]);
+        } }, icon('play', 16, { solid: true }), 'Başla')),
+    h('div.week', { role: 'list', 'aria-label': `Önümüzdeki 7 günde ${week} tekrar` },
+      days.map((d) =>
+        h('div.day' + (d.today ? '.today' : ''), { role: 'listitem', 'aria-label': `${d.today ? 'Bugün' : `${d.label} ${d.date}`}: ${d.count} soru` },
+          h('span.dn', d.label),
+          h('span.dd.lv' + dayLevel(d.count), d.count > 99 ? '99+' : d.count || ''),
+          h('span.dm', d.date)))),
+  );
+}
+
+function rankRow(href, label, count, max, { color, sub, aria }) {
+  return h(
+    'a.rank',
+    { href, 'aria-label': aria },
+    h('span.r-name', color && dot(color), h('span.r-t', label), sub && h('span.r-s', sub)),
+    h('span.r-bar', h('i', { style: { width: `calc((100% - 30px) * ${count / max})` } }), h('b', count)),
+  );
+}
+
+async function pageHome(main) {
+  const alive = liveCheck();
+  const root = h('div.page.home');
+  const badge = syncBadge();
+  main.append(root);
+
+  async function draw() {
+    const [all, subjects] = await Promise.all([allQuestions(), allSubjects()]);
+    if (!alive()) return;
+    const sMap = new Map(subjects.map((s) => [s.id, s]));
+    const weekAgo = Date.now() - 7 * DAY;
+    const by = new Map();
+    for (const q of all) {
+      const c = by.get(q.subjectId) ?? { open: 0, solved: 0 };
+      q.status === 'open' ? c.open++ : c.solved++;
+      by.set(q.subjectId, c);
+    }
+    const open = all.filter((q) => q.status === 'open').length;
+    const topics = weakTopics(all);
+    const reasons = reasonStats(all);
+    const used = subjects.filter((s) => by.has(s.id));
+    const unused = subjects.filter((s) => !by.has(s.id));
+    const tMax = Math.max(1, ...topics.map((t) => t.count));
+    const rMax = Math.max(1, ...reasons.map((r) => r.count));
+
+    fill(root, 
+      h('header.home-head',
+        h('div', h('h1.brand', h('img', { src: 'logo.svg', alt: '' }), 'Makonu'), h('p.muted', 'Yanlış soru defterin')),
+        badge),
+      installEvt &&
+        h('button.banner', { onClick: async () => {
+          installEvt.prompt();
+          await installEvt.userChoice.catch(() => {});
+          installEvt = null;
+          draw();
+        } }, icon('phone', 18), "Makonu'yu ana ekrana yükle — Paylaş menüsünde de çıksın"),
+      reviewHero(all, sMap),
+      addButtons(),
+      all.length === 0 &&
+        h('section.card.welcome',
+          h('h2', 'İlk sorunu ekle'),
+          h('ol.steps',
+            h('li', 'Yapamadığın sorunun fotoğrafını çek ya da ekran görüntüsünü Paylaş menüsünden Makonu\'ya gönder.'),
+            h('li', 'Fazlalıkları kırp, dersini ve konusunu seç.'),
+            h('li', 'Soru ertesi gün tekrar listene gelir; bildikçe aralık 3, 7, 14 ve 30 güne açılır.'))),
+      all.length > 0 && [
+        h('section.hsec',
+          h('div.hsec-h', h('h2', 'Dersler'),
+            h('span.legend', { 'aria-hidden': 'true' }, h('i'), 'çözüldü', h('i.lg-p'), 'açık')),
+          h('div.meters',
+            used.map((s) => {
+              const c = by.get(s.id);
+              const total = c.open + c.solved;
+              return h('a.meter', { href: `#/sorular?ders=${encodeURIComponent(s.id)}`, style: { '--c': s.color }, 'aria-label': `${s.name}: ${total} sorudan ${c.open} açık, ${c.solved} çözüldü` },
+                h('span.m-name', s.name),
+                h('span.m-fig', h('b', c.open), ' açık ', h('span.muted', `/ ${total}`)),
+                h('span.sbar', { 'aria-hidden': 'true' },
+                  c.solved > 0 && h('i.d', { style: { flexGrow: c.solved } }),
+                  c.open > 0 && h('i.p', { style: { flexGrow: c.open } })));
+            })),
+          unused.length > 0 && h('p.muted.small', 'Henüz soru eklenmeyen: ' + unused.map((s) => s.name).join(', '))),
+        topics.length > 0 &&
+          h('section.hsec',
+            h('div.hsec-h', h('h2', 'En çok takıldığın konular')),
+            h('div.ranks', topics.map((t) => {
+              const s = sMap.get(t.subjectId);
+              return rankRow(`#/sorular?ders=${encodeURIComponent(t.subjectId)}&konu=${encodeURIComponent(t.topic)}`, t.topic, t.count, tMax,
+                { color: s?.color, sub: s?.name, aria: `${t.topic}, ${s?.name ?? ''}: ${t.count} açık soru` });
+            }))),
+        reasons.length > 0 &&
+          h('section.hsec',
+            h('div.hsec-h', h('h2', 'Hata nedenlerin')),
+            h('div.ranks', reasons.map((r) => rankRow(`#/sorular?ara=${encodeURIComponent(r.reason)}`, r.reason, r.count, rMax, { aria: `${r.reason}: ${r.count} açık soru` })))),
+        h('section.kpis', { 'aria-label': 'Özet' },
+          h('div', h('b', all.length), h('span', 'Toplam')),
+          h('div', h('b', open), h('span', 'Yapamadığım')),
+          h('div', h('b', all.length - open), h('span', 'Çözdüğüm')),
+          h('div', h('b', all.filter((q) => q.createdAt > weekAgo).length), h('span', 'Bu hafta'))),
+      ],
+      h('a.btn.block', { href: '#/pdf' }, icon('file', 18), 'PDF oluştur'),
+    );
+  }
+  await draw();
+  onData(draw);
+  onCleanup(on('install', draw));
+}
+
+/* ---------------- Soru listesi ---------------- */
+let pdfPreset = null; // listede seçilip "PDF yap" denen sorular
+
+async function pageList(main, _p, query) {
+  const alive = liveCheck();
+  let subjectId = query.get('ders') ?? '';
+  let topic = query.get('konu') ?? '';
+  let status = query.get('durum') ?? 'open';
+  let sort = query.get('sira') ?? 'new';
+  let search = query.get('ara') ?? '';
+  let limit = 60;
+  let selecting = false;
+  let selected = new Set();
+  let all = [];
+  let subjects = [];
+
+  const saveUrl = () => {
+    const p = new URLSearchParams();
+    if (subjectId) p.set('ders', subjectId);
+    if (topic) p.set('konu', topic);
+    if (status !== 'open') p.set('durum', status);
+    if (sort !== 'new') p.set('sira', sort);
+    if (search.trim()) p.set('ara', search.trim());
+    history.replaceState(history.state, '', '#/sorular' + (p.toString() ? '?' + p : ''));
+  };
+
+  const selBtn = h('button.btn.small', { onClick: () => {
+    selecting = !selecting;
+    selected = new Set();
+    selBtn.textContent = selecting ? 'Bitti' : 'Seç';
+    drawResults();
+  } }, 'Seç');
+  const searchInput = h('input', { type: 'search', placeholder: 'Konu, kaynak, not, etiket ara…', value: search, 'aria-label': 'Ara',
+    onInput: debounce((e) => {
+      search = e.target.value;
+      limit = 60;
+      saveUrl();
+      drawResults();
+    }, 250) });
+  const filters = h('div', { style: { display: 'flex', flexDirection: 'column', gap: '10px' } });
+  const results = h('div', { style: { display: 'flex', flexDirection: 'column', gap: '10px' } });
+  const selectBar = h('div.select-bar', { hidden: true });
+  main.append(h('div.page', topbar('Sorular', { right: selBtn }), h('label.search', icon('search', 18), searchInput), filters, results), selectBar);
+
+  const filtered = () => {
+    const sMap = new Map(subjects.map((s) => [s.id, s]));
+    const needle = search.trim().toLocaleLowerCase('tr');
+    const l = all.filter(
+      (q) =>
+        (!subjectId || q.subjectId === subjectId) &&
+        (!topic || q.topic.trim() === topic) &&
+        (status === 'all' || q.status === status) &&
+        (!needle ||
+          [q.topic, q.source, q.note, q.solutionNote, q.tags.join(' '), sMap.get(q.subjectId)?.name ?? '']
+            .join(' ')
+            .toLocaleLowerCase('tr')
+            .includes(needle)),
+    );
+    return l.sort((a, b) => (sort === 'new' ? b.createdAt - a.createdAt : sort === 'old' ? a.createdAt - b.createdAt : a.nextReviewAt - b.nextReviewAt));
+  };
+
+  function drawFilters() {
+    const counts = new Map();
+    for (const q of all) if (status === 'all' || q.status === status) counts.set(q.subjectId, (counts.get(q.subjectId) ?? 0) + 1);
+    const topics = subjectId ? topicsBySubject(all, subjectId, status === 'all' ? undefined : status) : [];
+    fill(filters, 
+      subjectChips({ subjects, value: subjectId, allowAll: true, counts, onChange: (id) => {
+        subjectId = id;
+        topic = '';
+        limit = 60;
+        saveUrl();
+        drawFilters();
+        drawResults();
+      } }),
+      topics.length > 0 &&
+        h('div.chips.small',
+          h('button.chip' + (topic ? '' : '.on'), { onClick: () => setTopic('') }, 'Tüm konular'),
+          topics.map(([t, n]) => h('button.chip' + (topic === t ? '.on' : ''), { onClick: () => setTopic(t) }, t, h('span.count', n)))),
+      h('div.toolbar',
+        h('div.segmented', [['open', 'Yapamadıklarım'], ['solved', 'Çözdüklerim'], ['all', 'Tümü']].map(([k, label]) =>
+          h('button' + (status === k ? '.on' : ''), { onClick: () => {
+            status = k;
+            limit = 60;
+            saveUrl();
+            drawFilters();
+            drawResults();
+          } }, label))),
+        h('select', { value: sort, 'aria-label': 'Sıralama', onChange: (e) => {
+          sort = e.target.value;
+          saveUrl();
+          drawResults();
+        } },
+          h('option', { value: 'new' }, 'En yeni'), h('option', { value: 'old' }, 'En eski'), h('option', { value: 'review' }, 'Tekrarı yaklaşan'))),
+    );
+  }
+  function setTopic(t) {
+    topic = t;
+    limit = 60;
+    saveUrl();
+    drawFilters();
+    drawResults();
+  }
+
+  function drawResults() {
+    const sMap = new Map(subjects.map((s) => [s.id, s]));
+    const list = filtered();
+    const hasFilter = subjectId || topic || search.trim();
+    fill(results, 
+      h('p.muted.small', `${list.length} soru`),
+      list.length === 0
+        ? h('div.empty',
+            icon(hasFilter ? 'search' : 'image', 40, { stroke: 1.4 }),
+            h('b', hasFilter ? 'Bu filtreyle soru yok' : status === 'solved' ? 'Henüz çözdüğün soru yok' : 'Henüz soru eklemedin'),
+            h('p', hasFilter ? 'Filtreyi değiştir ya da aramayı temizle.' : 'Yapamadığın sorunun fotoğrafını çek; buraya eklenir.'),
+            hasFilter
+              ? h('button.btn', { onClick: () => {
+                  subjectId = topic = search = '';
+                  searchInput.value = '';
+                  saveUrl();
+                  drawFilters();
+                  drawResults();
+                } }, 'Filtreleri temizle')
+              : h('a.btn.primary', { href: '#/ekle' }, icon('plus', 18), 'Soru ekle'))
+        : h('div.grid', list.slice(0, limit).map((q) => {
+            const s = sMap.get(q.subjectId);
+            const isSel = selected.has(q.id);
+            return h('a.qcard' + (isSel ? '.selected' : ''), {
+              href: `#/soru/${q.id}`,
+              onClick: (e) => {
+                if (!selecting) return;
+                e.preventDefault();
+                isSel ? selected.delete(q.id) : selected.add(q.id);
+                drawResults();
+              },
+            },
+              thumb(q.imageId),
+              selecting && h('span.check', isSel && icon('check', 16, { stroke: 3 })),
+              h('div.qcard-info',
+                h('span.qcard-subject', dot(s?.color), s?.name ?? '—'),
+                h('span.qcard-topic', q.topic || h('i.muted', 'konu yok')),
+                h('span.qcard-meta',
+                  q.status === 'solved' ? h('span.tag.ok', 'çözüldü') : 'Tekrar ' + describeNext(q.nextReviewAt),
+                  (q.aiSolution || q.solutionNote || q.solutionImageId) && h('span.tag', 'çözümlü'))));
+          })),
+      list.length > limit && h('button.btn.block', { onClick: () => {
+        limit += 60;
+        drawResults();
+      } }, `Daha fazla göster (${list.length - limit})`),
+    );
+    selectBar.hidden = !selecting;
+    if (selecting) {
+      fill(selectBar, 
+        h('span', `${selected.size} seçili`),
+        h('button.btn.small', { onClick: () => {
+          selected = new Set(list.map((q) => q.id));
+          drawResults();
+        } }, 'Tümünü seç'),
+        h('button.btn.small.danger', { disabled: !selected.size, onClick: async () => {
+          const n = selected.size;
+          if (!(await ask({ title: `${n} soru silinsin mi?`, body: 'Fotoğrafları ve çözümleriyle birlikte silinir. Bu işlem geri alınamaz.', confirm: 'Sil', danger: true }))) return;
+          for (const id of selected) await deleteQuestion(id);
+          toast(`${n} soru silindi`);
+          selected = new Set();
+          selecting = false;
+          selBtn.textContent = 'Seç';
+          drawResults();
+        } }, 'Sil'),
+        h('button.btn.small.primary', { disabled: !selected.size, onClick: () => {
+          pdfPreset = [...selected];
+          go('/pdf?secili=1');
+        } }, 'PDF yap'),
+      );
+    }
+  }
+
+  async function load() {
+    [all, subjects] = await Promise.all([allQuestions(), allSubjects()]);
+    if (!alive()) return;
+    drawFilters();
+    drawResults();
+  }
+  await load();
+  onData(load);
+}
+
+/* ---------------- Soru detayı ---------------- */
+async function pageDetail(main, [id]) {
+  const alive = liveCheck();
+  let q = await db.questions.get(id);
+  const subjects = await allSubjects();
+  if (!alive()) return;
+  if (!q || q.deleted) {
+    main.append(h('div.page', topbar('Soru bulunamadı', { back: '/sorular' }), h('p.muted', 'Bu soru silinmiş olabilir.'), h('a.btn', { href: '#/sorular' }, 'Sorulara dön')));
+    return;
+  }
+  const sMap = new Map(subjects.map((s) => [s.id, s]));
+  const subjectOf = () => sMap.get(q.subjectId);
+
+  const root = h('div.page');
+  main.append(root);
+  const title = h('span', { style: { display: 'flex', alignItems: 'center', gap: '8px', minWidth: 0 } });
+  const drawTitle = () => fill(title, dot(subjectOf()?.color), h('span', { style: { overflow: 'hidden', textOverflow: 'ellipsis' } }, subjectOf()?.name || 'Soru'));
+  drawTitle();
+
+  // Fotoğraf
+  const imgBox = h('div');
+  const drawImage = async () => {
+    const u = await imageURL(q.imageId);
+    if (!alive()) return;
+    fill(imgBox, u ? h('img.question-img', { src: u, alt: 'Soru', onClick: () => openViewer(u) }) : h('div.question-img.placeholder', 'Fotoğraf bu cihazda yok'));
+  };
+  imgBox.append(h('div.question-img.placeholder', 'Fotoğraf yükleniyor…'));
+  drawImage();
+
+  // Kırpma ekranı (soru fotoğrafını yeniden kırp / değiştir, çözüm fotoğrafı ekle)
+  function openEditor(kind, file) {
+    const saved = [...root.childNodes];
+    const scrollY = window.scrollY;
+    let dismiss;
+    let closed = false;
+    const closeEditor = (viaBack) => {
+      if (closed) return;
+      closed = true;
+      root.classList.remove('full', 'no-ptr');
+      fill(root, ...saved);
+      window.scrollTo(0, scrollY);
+      if (!viaBack) dismiss();
+    };
+    fill(root, 
+      topbar(kind === 'question' ? 'Soruyu kırp' : 'Çözüm fotoğrafını kırp'),
+      cropEditor(file, {
+        doneLabel: 'Kaydet',
+        onCancel: () => closeEditor(),
+        onDone: async (b) => {
+          if (kind === 'question') {
+            await setQuestionImage(q.id, b);
+            toast('Fotoğraf güncellendi');
+          } else {
+            await setSolutionImage(q.id, b);
+            toast('Çözüm fotoğrafı eklendi');
+          }
+          closeEditor();
+        },
+      }),
+    );
+    root.classList.add('full', 'no-ptr');
+    window.scrollTo(0, 0);
+    dismiss = backClosable(() => closeEditor(true));
+  }
+  const pickFile = (kind, label, ic, capture) =>
+    h('label.btn.small.file-btn', icon(ic, 16), label,
+      h('input', { type: 'file', accept: 'image/*', capture: capture ? 'environment' : null, onChange: (e) => {
+        const f = e.target.files?.[0];
+        e.target.value = '';
+        if (f) openEditor(kind, f);
+      } }));
+  const photoActions = h('div.photo-actions',
+    h('button.btn.small', { onClick: async () => {
+      const b = await getImageBlob(q.imageId);
+      if (b) openEditor('question', b);
+      else toast('Fotoğraf bu cihazda yok');
+    } }, icon('crop', 16), 'Yeniden kırp'),
+    pickFile('question', 'Fotoğrafı değiştir', 'image'));
+
+  // Durum
+  const statusBox = h('div', { style: { display: 'flex', flexDirection: 'column', gap: '8px' } });
+  const setStatus2 = async (st) => {
+    if (st === q.status) return;
+    buzz();
+    if (st === 'solved') {
+      await updateQuestion(q.id, { status: 'solved' });
+      toast('Çözdüm olarak işaretlendi, tekrar listesinden çıktı');
+    } else {
+      await updateQuestion(q.id, { status: 'open', box: 0, nextReviewAt: firstReviewAt() });
+      toast('Tekrar listesine eklendi: yarın sorulacak');
+    }
+  };
+  const drawStatus = () =>
+    fill(statusBox, 
+      h('div.segmented', { role: 'group', 'aria-label': 'Durum' },
+        h('button' + (q.status === 'open' ? '.on' : ''), { 'aria-pressed': String(q.status === 'open'), onClick: () => setStatus2('open') }, 'Yapamadım'),
+        h('button' + (q.status === 'solved' ? '.on' : ''), { 'aria-pressed': String(q.status === 'solved'), onClick: () => setStatus2('solved') }, icon('check', 16, { stroke: 2.4 }), 'Çözdüm')),
+      h('p.status-line',
+        q.status === 'open'
+          ? `Sonraki tekrar ${describeNext(q.nextReviewAt)}. Aşama ${Math.min(q.box, MAX_BOX - 1) + 1}/${MAX_BOX}.`
+          : 'Tekrar listesinde değil. Yeniden çalışmak istersen "Yapamadım"a dokun.'),
+    );
+  drawStatus();
+
+  // Yapay zekâ
+  const ai = aiPanel(q, subjectOf()?.name ?? '');
+
+  // Çözümüm
+  const solImgBox = h('div');
+  const drawSolImg = async () => {
+    if (!q.solutionImageId) {
+      fill(solImgBox, h('div.add-row.compact', pickFile('solution', 'Çözüm fotoğrafı', 'camera', true), pickFile('solution', 'Galeriden', 'image')));
+      return;
+    }
+    const u = await imageURL(q.solutionImageId);
+    if (!alive()) return;
+    fill(solImgBox, 
+      h('div.sol-img-wrap',
+        u ? h('img.question-img', { src: u, alt: 'Çözüm', onClick: () => openViewer(u) }) : h('div.question-img.placeholder', 'Fotoğraf bu cihazda yok'),
+        h('button.link.small.danger', { onClick: async () => {
+          if (await ask({ title: 'Çözüm fotoğrafı kaldırılsın mı?', confirm: 'Kaldır', danger: true })) await setSolutionImage(q.id, null);
+        } }, 'Fotoğrafı kaldır')),
+    );
+  };
+  drawSolImg();
+  const saveSolNote = debounce((v) => updateQuestion(q.id, { solutionNote: v }), 600);
+
+  // Bilgiler (değiştikçe kısa gecikmeyle kaydedilir)
+  const form = { subjectId: q.subjectId, topic: q.topic, source: q.source, tags: [...q.tags], note: q.note, difficulty: q.difficulty };
+  const saveForm = debounce(() => updateQuestion(q.id, { ...form, topic: form.topic.trim(), source: form.source.trim(), tags: [...form.tags] }), 600);
+  const facts = h('div.facts');
+  const drawFacts = () =>
+    fill(facts, 
+      h('div', h('b', fmtDate(q.createdAt)), h('span', 'Eklenme')),
+      h('div', h('b', q.reviewCount), h('span', 'Tekrar')),
+      h('div', h('b', q.wrongCount), h('span', 'Bilemediğin')),
+    );
+  drawFacts();
+
+  root.append(
+    topbar(title, {
+      back: '/sorular',
+      right: h('button.icon-btn.danger', { 'aria-label': 'Soruyu sil', onClick: async () => {
+        if (!(await ask({ title: 'Bu soru silinsin mi?', body: 'Fotoğrafı ve çözümüyle birlikte silinir.', confirm: 'Sil', danger: true }))) return;
+        await deleteQuestion(q.id);
+        toast('Soru silindi');
+        goBack('/sorular');
+      } }, icon('trash', 22)),
+    }),
+    h('div.detail-layout',
+      h('div.detail-media', imgBox, photoActions, statusBox, ai),
+      h('div.detail-side',
+        h('section.card', h('h2', 'Çözümüm'), solImgBox,
+          h('textarea', { rows: 4, value: q.solutionNote, placeholder: "Çözüm notu… (Claude/ChatGPT'den gelen cevabı buraya yapıştırabilirsin)", onInput: (e) => saveSolNote(e.target.value) })),
+        h('section.card', h('h2', 'Bilgiler'),
+          questionForm(form, () => saveForm(), { subjects, questions: await allQuestions() }),
+          facts))),
+  );
+
+  // Başka yerden (senkron, kayıt) gelen değişiklikleri yansıt; yazı alanlarına dokunma
+  onData(async () => {
+    const nq = await db.questions.get(id);
+    if (!alive() || !nq) return;
+    if (nq.deleted) return;
+    const imgChanged = nq.imageId !== q.imageId;
+    const solChanged = nq.solutionImageId !== q.solutionImageId;
+    q = nq;
+    drawTitle();
+    drawStatus();
+    drawFacts();
+    ai.update(q);
+    if (imgChanged) drawImage();
+    if (solChanged) drawSolImg();
+  });
+}
+
+/* ---------------- Soru ekle ---------------- */
+const LAST_FORM_KEY = 'makonu-last-form';
+function initialForm() {
+  // Aynı kitaptan art arda soru eklerken ders/konu/kaynak hatırlansın
+  try {
+    const last = JSON.parse(localStorage.getItem(LAST_FORM_KEY) ?? '{}');
+    return { subjectId: last.subjectId ?? '', topic: last.topic ?? '', source: last.source ?? '', tags: [], note: '', difficulty: 2 };
+  } catch {
+    return { subjectId: '', topic: '', source: '', tags: [], note: '', difficulty: 2 };
+  }
+}
+
+async function pageCapture(main, _p, query) {
+  const alive = liveCheck();
+  const subjects = await allSubjects();
+  let questions = await allQuestions();
+  if (!alive()) return;
+  let queue = pendingFiles;
+  pendingFiles = [];
+  let total = queue.length;
+  let saved = 0;
+  let cropped = null;
+  let form = initialForm();
+  let view = '';
+  const root = h('div.page.no-ptr');
+  main.append(root);
+  const position = () => (total > 1 ? ` (${total - queue.length + 1}/${total})` : '');
+  let titleEl = null;
+
+  const enqueue = (files) => {
+    files = files.filter((f) => !f.type || f.type.startsWith('image/'));
+    if (!files.length) return;
+    queue = [...queue, ...files];
+    total += files.length;
+    if (view === 'pick') draw();
+    else if (titleEl) titleEl.textContent = titleEl.dataset.base + position();
+  };
+  const next = () => {
+    queue = queue.slice(1);
+    cropped = null;
+    draw();
+  };
+
+  function draw() {
+    const current = queue[0];
+    root.classList.remove('full');
+    window.scrollTo(0, 0);
+    // 1) Fotoğraf seçimi
+    if (!current) {
+      view = 'pick';
+      titleEl = null;
+      fill(root, 
+        topbar('Soru ekle', { back: true }),
+        saved > 0 && h('p.success-box', `${saved} soru kaydedildi.`),
+        addButtons({ onPick: enqueue }),
+        h('div.card.muted.small',
+          h('p', h('b', 'İpucu: '), 'Ekran görüntüsü aldıktan sonra ', h('b', 'Paylaş → Makonu'), "'yu seçersen soru doğrudan buraya gelir (uygulamayı ana ekrana yüklemiş olman gerekir)."),
+          h('p', 'Galeriden birden fazla fotoğrafı aynı anda seçebilirsin; sırayla kırpıp kaydedersin.')),
+        saved > 0 && h('a.btn.block', { href: '#/sorular' }, 'Sorularıma git'),
+      );
+      return;
+    }
+    // 2) Kırpma
+    if (!cropped) {
+      view = 'crop';
+      titleEl = h('span', { 'data-base': 'Soruyu kırp' }, 'Soruyu kırp' + position());
+      root.classList.add('full');
+      fill(root, 
+        topbar(titleEl, { back: true }),
+        cropEditor(current, {
+          onDone: (b) => {
+            cropped = b;
+            draw();
+          },
+          onCancel: () => (queue.length > 1 ? next() : goBack()),
+        }),
+      );
+      return;
+    }
+    // 3) Bilgiler
+    view = 'form';
+    titleEl = h('span', { 'data-base': 'Soru bilgileri' }, 'Soru bilgileri' + position());
+    const url = URL.createObjectURL(cropped);
+    scope.urls.push(url);
+    let saving = false;
+    const saveBtn = h('button.btn.primary.grow', { onClick: () => save() }, queue.length > 1 ? 'Kaydet ve sonraki' : 'Kaydet');
+    const skipBtn = h('button.btn', { onClick: next }, 'Atla');
+    const save = async () => {
+      if (saving) return;
+      if (!form.subjectId) return toast('Önce dersi seç');
+      saving = true;
+      saveBtn.disabled = skipBtn.disabled = true;
+      saveBtn.textContent = 'Kaydediliyor…';
+      try {
+        await addQuestion({ ...form, topic: form.topic.trim(), source: form.source.trim(), tags: [...form.tags] }, cropped);
+        localStorage.setItem(LAST_FORM_KEY, JSON.stringify({ subjectId: form.subjectId, topic: form.topic.trim(), source: form.source.trim() }));
+        saved++;
+        buzz();
+        toast('Soru kaydedildi');
+        form = { ...form, note: '', tags: [] };
+        questions = await allQuestions();
+        next();
+      } catch (e) {
+        toast('Kaydedilemedi: ' + e.message);
+        saving = false;
+        saveBtn.disabled = skipBtn.disabled = false;
+        saveBtn.textContent = 'Kaydet';
+      }
+    };
+    fill(root, 
+      topbar(titleEl, { back: true }),
+      h('img.preview', { src: url, alt: 'Kırpılmış soru', onClick: () => {
+        cropped = null;
+        draw();
+      } }),
+      h('p.muted.small.center', 'Yeniden kırpmak için görsele dokun'),
+      questionForm(form, () => {}, { subjects, questions }),
+      h('div.sticky-actions', skipBtn, saveBtn),
+    );
+  }
+
+  // Android "Paylaş" menüsünden gelen fotoğraflar
+  if (query.has('paylasim')) {
+    replaceHash('#/ekle');
+    takeSharedFiles().then((f) => alive() && enqueue(f));
+  }
+  // Klavyeli tablet / bilgisayar: Ctrl+V ile ekran görüntüsü yapıştırma
+  const onPaste = (e) => enqueue([...(e.clipboardData?.files ?? [])]);
+  window.addEventListener('paste', onPaste);
+  onCleanup(() => window.removeEventListener('paste', onPaste));
+  draw();
+}
+
+/* ---------------- Tekrar ---------------- */
+let session = null; // { ids, mode: 'due'|'practice', idx, known, unknown, missed, history, colors, pushed }
+
+function shuffle(a) {
+  const b = [...a];
+  for (let i = b.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [b[i], b[j]] = [b[j], b[i]];
+  }
+  return b;
+}
+function startSession(ids, mode, colors) {
+  const wasInSession = !!session && parseHash().query.has('oturum');
+  session = { ids: shuffle(ids), mode, idx: 0, known: 0, unknown: 0, missed: [], history: [], colors, pushed: true };
+  if (wasInSession) {
+    session.pushed = true;
+    render();
+  } else go('/tekrar?oturum=1');
+}
+function endSession() {
+  const pushed = session?.pushed;
+  session = null;
+  if (pushed && history.length > 1) history.back();
+  else go('/tekrar', { replace: true });
+}
+function celebration(colors) {
+  const c = h('div.cel', { 'aria-hidden': 'true' });
+  const cs = colors.length ? colors : ['currentColor'];
+  for (let i = 0; i < 12; i++) {
+    const a = (i / 12) * Math.PI * 2;
+    const d = 46 + (i % 3) * 9;
+    c.append(h('i', { style: { '--c': cs[i % cs.length], '--x': `${Math.cos(a) * d}px`, '--y': `${Math.sin(a) * d}px`, '--a': `${(a * 180) / Math.PI}deg` } }));
+  }
+  c.append(h('div.cel-k', icon('check', 34, { stroke: 2.6 })));
+  return c;
+}
+
+async function pageReview(main, _p, query) {
+  const alive = liveCheck();
+  const root = h('div.page');
+  main.append(root);
+  if (query.has('oturum') && session) return reviewSession(root, alive);
+  if (query.has('oturum')) replaceHash('#/tekrar');
+  session = null;
+  await reviewStart(root, alive);
+}
+
+async function reviewStart(root, alive) {
+  let dueSubject = '';
+  let freeSubject = '';
+  async function draw() {
+    const [all, subjects] = await Promise.all([allQuestions(), allSubjects()]);
+    if (!alive()) return;
+    const sMap = new Map(subjects.map((s) => [s.id, s]));
+    const due = all.filter(isDueToday);
+    const open = all.filter((q) => q.status === 'open');
+    const dueCounts = new Map();
+    for (const q of due) dueCounts.set(q.subjectId, (dueCounts.get(q.subjectId) ?? 0) + 1);
+    const openCounts = new Map();
+    for (const q of open) openCounts.set(q.subjectId, (openCounts.get(q.subjectId) ?? 0) + 1);
+    const withDue = subjects.filter((s) => dueCounts.has(s.id));
+    const withOpen = subjects.filter((s) => openCounts.has(s.id));
+    if (dueSubject && !dueCounts.has(dueSubject)) dueSubject = '';
+    if (freeSubject && !openCounts.has(freeSubject)) freeSubject = '';
+    const dueSel = due.filter((q) => !dueSubject || q.subjectId === dueSubject);
+    const freeSel = open.filter((q) => !freeSubject || q.subjectId === freeSubject);
+    const colorsOf = (qs) => [...new Set(qs.map((q) => sMap.get(q.subjectId)?.color).filter(Boolean))];
+    const next = nextReview(all);
+    const st = stageCounts(all);
+    const labels = ['1 gün', '3 gün', '7 gün', '14 gün', '30 gün'];
+
+    fill(root, 
+      topbar('Tekrar'),
+      h('section.card',
+        h('div.review-hero',
+          h('span.hero-num', due.length),
+          h('p', due.length ? 'soru bugün tekrar zamanında' : next ? `Bugünlük tekrar yok. Sıradaki ${describeNext(next.at)}: ${next.count} soru.` : 'Tekrar bekleyen soru yok.')),
+        withDue.length > 1 && subjectChips({ subjects: withDue, value: dueSubject, allowAll: true, counts: dueCounts, onChange: (id) => {
+          dueSubject = id;
+          draw();
+        } }),
+        due.length > 0 &&
+          h('button.btn.primary.block.big', { onClick: () => startSession(dueSel.map((q) => q.id), 'due', colorsOf(dueSel)) },
+            icon('play', 18, { solid: true }), `${dueSel.length} soruyu tekrar et`)),
+      open.length > 0 &&
+        h('section.card',
+          h('h2', 'Serbest çalış'),
+          h('p.muted.small', 'Zamanı gelmemiş soruları da çalışabilirsin. Cevapların tekrar takvimini değiştirmez.'),
+          withOpen.length > 1 && subjectChips({ subjects: withOpen, value: freeSubject, allowAll: true, counts: openCounts, onChange: (id) => {
+            freeSubject = id;
+            draw();
+          } }),
+          h('button.btn.block' + (due.length ? '' : '.primary'), { onClick: () => startSession(freeSel.map((q) => q.id), 'practice', colorsOf(freeSel)) },
+            `${freeSel.length} soruyla başla`)),
+      all.length > 0 &&
+        h('section.card',
+          h('h2', 'Aşamalar'),
+          h('div.stages',
+            st.open.map((n, i) => h('div.stage', h('b', n), h('span', labels[i]))),
+            h('div.stage.solved', h('b', st.solved), h('span', 'Çözüldü'))),
+          h('p.muted.small', 'Bildiğin soru bir sonraki aşamaya geçer ve daha seyrek sorulur; bilemediğin başa döner. Son aşamayı da bilirsen çözüldü sayılır.')),
+      all.length === 0 &&
+        h('div.empty', icon('repeat', 40, { stroke: 1.4 }), h('b', 'Henüz soru yok'), h('p', 'Eklediğin sorular ertesi gün burada tekrarına gelir.'),
+          h('a.btn.primary', { href: '#/ekle' }, icon('plus', 18), 'Soru ekle')),
+    );
+  }
+  await draw();
+  onData(draw);
+}
+
+async function reviewSession(root, alive) {
+  root.classList.add('review', 'no-ptr');
+  let actions = null; // klavye kısayolları için o anki kartın eylemleri
+
+  /** Son cevabı geri alır. Oturum bitmiş olsa bile sorunun takvimi eski hâline döner. */
+  async function undo(s = session) {
+    const last = s?.history.pop();
+    if (!last) return;
+    if (last.mode === 'due') await updateQuestion(last.id, last.prev);
+    if (last.known) s.known--;
+    else {
+      s.unknown--;
+      const i = s.missed.lastIndexOf(last.id);
+      if (i >= 0) s.missed.splice(i, 1);
+    }
+    s.idx = Math.max(0, s.idx - 1);
+    if (alive() && session === s) draw();
+  }
+
+  async function draw() {
+    const s = session;
+    if (!s || !alive()) return;
+    if (s.idx >= s.ids.length) return drawFinish();
+    const q = await db.questions.get(s.ids[s.idx]);
+    if (!alive() || session !== s) return;
+    if (!q || q.deleted) {
+      s.ids.splice(s.idx, 1); // bu arada silinmiş
+      return draw();
+    }
+    const subj = (await db.subjects.get(q.subjectId)) ?? null;
+    const [url, solUrl] = await Promise.all([imageURL(q.imageId), q.solutionImageId ? imageURL(q.solutionImageId) : null]);
+    if (!alive() || session !== s) return;
+    const hasSolution = !!(q.solutionImageId || q.solutionNote || q.aiSolution);
+    let answering = false;
+
+    const solutionBox = h('div');
+    const reveal = () => {
+      if (solutionBox.dataset.open) return;
+      solutionBox.dataset.open = '1';
+      fill(solutionBox, 
+        h('div.card',
+          solUrl && h('img.question-img', { src: solUrl, alt: 'Çözüm', onClick: () => openViewer(solUrl) }),
+          q.solutionNote && h('p.pre', q.solutionNote),
+          q.aiSolution && markdown(q.aiSolution),
+          !hasSolution && h('p.muted', 'Bu soruya henüz çözüm eklemedin.'),
+          h('a.link.small', { href: `#/soru/${q.id}` }, 'Soruyu aç (çözüm ekle, yapay zekâya sor)')),
+      );
+    };
+    solutionBox.append(h('button.btn.block', { onClick: reveal }, hasSolution ? [icon('bulb', 18), 'Çözümü göster'] : 'Çözüm eklenmemiş — kontrol et'));
+
+    const answer = async (known) => {
+      if (answering) return;
+      answering = true;
+      buzz(known ? 10 : 28);
+      const prev = { box: q.box, nextReviewAt: q.nextReviewAt, status: q.status, reviewCount: q.reviewCount, wrongCount: q.wrongCount, lastReviewedAt: q.lastReviewedAt };
+      let msg = null;
+      if (s.mode === 'due') {
+        const now = Date.now();
+        if (known) {
+          const r = onKnown(q.box, now);
+          await updateQuestion(q.id, { box: r.box, nextReviewAt: r.nextReviewAt, status: r.solved ? 'solved' : 'open', reviewCount: q.reviewCount + 1, lastReviewedAt: now });
+          msg = r.solved ? 'Son aşamayı da bildin: çözüldü' : `Bildin, ${describeNext(r.nextReviewAt)} tekrar gelecek`;
+        } else {
+          await updateQuestion(q.id, { ...onUnknown(now), reviewCount: q.reviewCount + 1, wrongCount: q.wrongCount + 1, lastReviewedAt: now });
+          msg = 'Yarın yeniden sorulacak';
+        }
+      }
+      s.history.push({ id: q.id, prev, known, mode: s.mode });
+      if (known) s.known++;
+      else {
+        s.unknown++;
+        s.missed.push(q.id);
+      }
+      s.idx++;
+      await draw();
+      window.scrollTo(0, 0);
+      if (msg) toast(msg, { label: 'Geri al', run: () => undo(s) });
+    };
+    actions = { reveal, answer };
+
+    fill(root, 
+      topbar(`${s.mode === 'practice' ? 'Serbest çalışma' : 'Tekrar'} ${s.idx + 1}/${s.ids.length}`, {
+        right: h('button.btn.small', { onClick: endSession }, 'Bitir'),
+      }),
+      h('div.progress', { role: 'progressbar', 'aria-valuemin': '0', 'aria-valuemax': String(s.ids.length), 'aria-valuenow': String(s.idx) },
+        h('div', { style: { width: `${(s.idx / s.ids.length) * 100}%` } })),
+      s.mode === 'practice' && h('p.practice-note', 'Serbest çalışma: cevapların tekrar takvimini değiştirmez.'),
+      h('p.review-meta', dot(subj?.color), subj?.name ?? '', q.topic && h('span', '· ' + q.topic), q.source && h('span.muted', '· ' + q.source)),
+      url ? h('img.question-img', { src: url, alt: 'Soru', onClick: () => openViewer(url) }) : h('div.question-img.placeholder', 'Fotoğraf bu cihazda yok'),
+      q.note && h('p.muted.small', 'Notun: ' + q.note),
+      solutionBox,
+      h('div.sticky-actions',
+        h('button.btn.danger.grow', { onClick: () => answer(false) }, icon('x', 18, { stroke: 2.4 }), 'Bilemedim'),
+        h('button.btn.primary.grow', { onClick: () => answer(true) }, icon('check', 18, { stroke: 2.4 }), 'Bildim')),
+    );
+  }
+
+  function drawFinish() {
+    const s = session;
+    actions = null;
+    const practice = s.mode === 'practice';
+    const total = s.known + s.unknown;
+    fill(root, 
+      topbar(practice ? 'Serbest çalışma bitti' : 'Tekrar bitti'),
+      h('div.done-hero',
+        celebration(s.colors),
+        h('h2', total ? 'Bitti' : 'Soru kalmadı'),
+        total > 0 && h('div.score', h('div', h('b', s.known), h('span', 'bildin')), h('div', h('b', s.unknown), h('span', 'bilemedin'))),
+        h('p.muted.small', practice
+          ? 'Serbest çalışma tekrar takvimini değiştirmedi.'
+          : s.unknown
+            ? 'Bilemediklerin yarın yeniden sorulacak.'
+            : 'Hepsini bildin; aralıklar açıldı.')),
+      s.missed.length > 0 &&
+        h('button.btn.primary.block', { onClick: () => startSession([...new Set(s.missed)], 'practice', s.colors) },
+          icon('repeat', 18), `Bilemediğin ${new Set(s.missed).size} soruyu şimdi tekrar et`),
+      h('button.btn.block', { onClick: endSession }, 'Tamam'),
+      s.history.length > 0 && !practice && h('button.link.small', { style: { alignSelf: 'center' }, onClick: () => undo(s) }, 'Son cevabı geri al'),
+    );
+  }
+
+  // Tablet/klavye: boşluk = çözümü göster, ← / 1 = bilemedim, → / 2 = bildim
+  const onKey = (e) => {
+    if (!actions || e.target.closest?.('input, textarea, select') || document.querySelector('.viewer, .sheet-wrap')) return;
+    if (e.key === ' ' || e.key === 'Enter') {
+      e.preventDefault();
+      actions.reveal();
+    } else if (e.key === 'ArrowLeft' || e.key === '1') actions.answer(false);
+    else if (e.key === 'ArrowRight' || e.key === '2') actions.answer(true);
+  };
+  window.addEventListener('keydown', onKey);
+  onCleanup(() => window.removeEventListener('keydown', onKey));
+  await draw();
+}
+
+/* ---------------- PDF oluştur ---------------- */
+async function pageExport(main, _p, query) {
+  const alive = liveCheck();
+  const preset = query.has('secili') ? pdfPreset : null;
+  const subjects = await allSubjects();
+  let all = await allQuestions();
+  if (!alive()) return;
+  let subjectIds = new Set();
+  let status = 'open';
+  let range = 'all';
+  let onlyDue = false;
+  const opts = { title: 'Yanlış Sorularım', perPage: 2, includeNotes: true, includeSolutions: true, solutionsAtEnd: true };
+  let pdf = null;
+  let busy = null;
+
+  const list = () => {
+    if (preset) {
+      const order = new Map(preset.map((id, i) => [id, i]));
+      return all.filter((q) => order.has(q.id)).sort((a, b) => order.get(a.id) - order.get(b.id));
+    }
+    const since = range === 'all' ? 0 : Date.now() - Number(range) * DAY;
+    const subjOrder = new Map(subjects.map((s, i) => [s.id, i]));
+    return all
+      .filter((q) => (subjectIds.size === 0 || subjectIds.has(q.subjectId)) && (status === 'all' || q.status === status) && q.createdAt >= since && (!onlyDue || q.nextReviewAt <= Date.now()))
+      .sort((a, b) => (subjOrder.get(a.subjectId) ?? 99) - (subjOrder.get(b.subjectId) ?? 99) || trCompare(a.topic, b.topic) || a.createdAt - b.createdAt);
+  };
+
+  const which = h('section.card');
+  const seg = (items, cur, set) => h('div.segmented', items.map(([k, l]) => h('button' + (cur === k ? '.on' : ''), { onClick: () => {
+    set(k);
+    drawWhich();
+    drawMake();
+  } }, l)));
+  function drawWhich() {
+    if (preset) {
+      fill(which, h('p', 'Seçtiğin ', h('b', list().length), " soru PDF'e eklenecek."));
+      return;
+    }
+    fill(which, 
+      h('h2', 'Hangi sorular?'),
+      h('div.chips',
+        h('button.chip' + (subjectIds.size === 0 ? '.on' : ''), { onClick: () => {
+          subjectIds = new Set();
+          drawWhich();
+          drawMake();
+        } }, 'Tüm dersler'),
+        subjects.map((s) => h('button.chip' + (subjectIds.has(s.id) ? '.on' : ''), { onClick: () => {
+          subjectIds.has(s.id) ? subjectIds.delete(s.id) : subjectIds.add(s.id);
+          drawWhich();
+          drawMake();
+        } }, dot(s.color), s.name))),
+      seg([['open', 'Yapamadıklarım'], ['solved', 'Çözdüklerim'], ['all', 'Tümü']], status, (v) => (status = v)),
+      seg([['all', 'Tüm zamanlar'], ['30', 'Son 30 gün'], ['7', 'Son 7 gün']], range, (v) => (range = v)),
+      h('label.check-row', h('input', { type: 'checkbox', checked: onlyDue, onChange: (e) => {
+        onlyDue = e.target.checked;
+        drawMake();
+      } }), 'Sadece tekrar zamanı gelenler'),
+    );
+  }
+  const solEnd = h('label.check-row.indent', h('input', { type: 'checkbox', checked: opts.solutionsAtEnd, onChange: (e) => (opts.solutionsAtEnd = e.target.checked) }), 'Çözümleri en sona koy (önce kendim çözeyim)');
+  const perPage = h('div.segmented', [1, 2, 3].map((n) => h('button' + (opts.perPage === n ? '.on' : ''), { onClick: (e) => {
+    opts.perPage = n;
+    for (const b of perPage.children) b.classList.toggle('on', b === e.currentTarget);
+  } }, `Sayfada ${n} soru`)));
+  const look = section('Görünüm', null,
+    h('label.field', h('span', 'Başlık'), h('input', { value: opts.title, onInput: (e) => (opts.title = e.target.value) })),
+    perPage,
+    h('label.check-row', h('input', { type: 'checkbox', checked: opts.includeNotes, onChange: (e) => (opts.includeNotes = e.target.checked) }), 'Notlarımı ekle'),
+    h('label.check-row', h('input', { type: 'checkbox', checked: opts.includeSolutions, onChange: (e) => {
+      opts.includeSolutions = e.target.checked;
+      solEnd.hidden = !e.target.checked;
+    } }), 'Çözümleri ekle (fotoğraf, not, yapay zekâ)'),
+    solEnd);
+
+  const makeBox = h('div', { style: { display: 'flex', flexDirection: 'column', gap: '12px' } });
+  const fileName = () => `${opts.title.replace(/[\\/:*?"<>|]/g, '') || 'sorular'} ${new Date().toLocaleDateString('tr-TR').replace(/\./g, '-')}.pdf`;
+  function drawMake() {
+    const l = list();
+    fill(makeBox, 
+      !preset && h('p', h('b', l.length), ' soru seçildi.'),
+      h('button.btn.primary.block.big', { disabled: !l.length || !!busy, onClick: make }, busy ?? (l.length ? [icon('file', 18), `${l.length} soruyla PDF oluştur`] : 'Seçime uyan soru yok')),
+      pdf &&
+        h('div.success-box',
+          h('p', `PDF hazır (${(pdf.size / 1024 / 1024).toFixed(1)} MB)`),
+          h('div.add-row.compact',
+            h('button.btn.primary', { onClick: () => shareOrDownload(pdf, fileName(), 'application/pdf') }, icon('share', 18), 'Paylaş / yazdır'),
+            h('button.btn', { onClick: () => downloadBlob(pdf, fileName()) }, icon('download', 18), 'İndir'))),
+    );
+  }
+  async function make() {
+    pdf = null;
+    busy = 'Hazırlanıyor…';
+    drawMake();
+    try {
+      const sMap = new Map(subjects.map((s) => [s.id, s]));
+      pdf = await buildPdf(list(), sMap, { ...opts }, (d, t) => {
+        busy = `Sayfalar hazırlanıyor… ${d}/${t}`;
+        const b = makeBox.querySelector('.btn.big');
+        if (b) b.textContent = busy;
+      });
+    } catch (e) {
+      toast('PDF oluşturulamadı: ' + e.message);
+    } finally {
+      busy = null;
+      if (alive()) drawMake();
+    }
+  }
+  main.append(h('div.page', topbar('PDF oluştur', { back: true }), which, look, makeBox));
+  drawWhich();
+  drawMake();
+  onData(async () => {
+    all = await allQuestions();
+    if (!alive() || busy) return;
+    drawWhich();
+    drawMake();
+  });
+}
+
+/* ---------------- Ayarlar ---------------- */
+async function pageSettings(main, _p, query) {
+  const alive = liveCheck();
+  const root = h('div.page');
+  main.append(root);
+
+  // Görünüm
+  const themeSeg = h('div.segmented', { role: 'group', 'aria-label': 'Tema' },
+    [['auto', 'Otomatik'], ['light', 'Açık'], ['dark', 'Koyu']].map(([k, l]) =>
+      h('button' + (S.theme === k ? '.on' : ''), { onClick: (e) => {
+        updateSettings({ theme: k });
+        for (const b of themeSeg.children) b.classList.toggle('on', b === e.currentTarget);
+      } }, l)));
+  const themeSec = section('Görünüm', 'Otomatik: telefonun açık/koyu ayarını izler.', themeSeg);
+
+  // Dersler
+  const subjList = h('div.list');
+  let newName = '';
+  const nameInput = h('input.grow', { placeholder: 'Yeni ders adı', onInput: (e) => (newName = e.target.value) });
+  async function drawSubjects() {
+    const subjects = await allSubjects();
+    if (!alive()) return;
+    fill(subjList, 
+      ...subjects.map((s) =>
+        h('div.list-row',
+          h('input', { type: 'color', value: s.color, 'aria-label': s.name + ' rengi', onChange: (e) => saveSubject({ id: s.id, name: s.name, color: e.target.value }) }),
+          h('input.grow', { value: s.name, 'aria-label': 'Ders adı', onBlur: (e) => {
+            const v = e.target.value.trim();
+            if (v && v !== s.name) saveSubject({ id: s.id, name: v });
+          } }),
+          h('button.icon-btn.danger', { 'aria-label': s.name + ' dersini sil', onClick: async () => {
+            const n = await db.questions.where('subjectId').equals(s.id).filter((q) => !q.deleted).count();
+            const ok = await ask(
+              n
+                ? { title: `"${s.name}" listeden kaldırılsın mı?`, body: `Bu derste ${n} soru var. Sorular silinmez.`, confirm: 'Kaldır', danger: true }
+                : { title: `"${s.name}" silinsin mi?`, confirm: 'Sil', danger: true },
+            );
+            if (ok) deleteSubject(s.id);
+          } }, icon('x', 18)))),
+    );
+  }
+  const PALETTE = ['#4f46e5', '#0891b2', '#dc2626', '#16a34a', '#d97706', '#9333ea', '#db2777', '#0d9488', '#2563eb', '#65a30d'];
+  const subjSec = section('Dersler', null, subjList,
+    h('form.list-row', { onSubmit: async (e) => {
+      e.preventDefault();
+      if (!newName.trim()) return;
+      const n = (await allSubjects()).length;
+      await saveSubject({ name: newName.trim(), color: PALETTE[n % PALETTE.length] });
+      newName = '';
+      nameInput.value = '';
+    } }, nameInput, h('button.btn.small.primary', 'Ekle')));
+
+  // İstemler
+  const promptsSec = h('section.card');
+  function drawPrompts() {
+    const setPrompt = (id, patch) => updateSettings({ prompts: S.prompts.map((p) => (p.id === id ? { ...p, ...patch } : p)) });
+    fill(promptsSec, 
+      h('h2', 'Yapay zekâ istemleri'),
+      h('p.muted.small', '“Yapay zekâya sor” dediğinde fotoğrafla birlikte gönderilen metin. Kullanabileceğin alanlar: ',
+        ['{ders}', '{konu}', '{konu_tire}', '{kaynak}', '{not}', '{not_satiri}'].map((c) => [h('code', c), ' '])),
+      S.prompts.map((p) =>
+        h('div.prompt-edit',
+          h('div.list-row',
+            h('input', { type: 'radio', name: 'defprompt', checked: S.defaultPromptId === p.id, title: 'Varsayılan', 'aria-label': 'Varsayılan istem', onChange: () => updateSettings({ defaultPromptId: p.id }) }),
+            h('input.grow', { value: p.name, 'aria-label': 'İstem adı', onInput: (e) => setPrompt(p.id, { name: e.target.value }) }),
+            S.prompts.length > 1 &&
+              h('button.icon-btn.danger', { 'aria-label': 'İstemi sil', onClick: async () => {
+                if (!(await ask({ title: `"${p.name}" istemi silinsin mi?`, confirm: 'Sil', danger: true }))) return;
+                const rest = S.prompts.filter((x) => x.id !== p.id);
+                updateSettings({ prompts: rest, defaultPromptId: S.defaultPromptId === p.id ? rest[0].id : S.defaultPromptId });
+                drawPrompts();
+              } }, icon('x', 18))),
+          h('textarea', { rows: 5, value: p.text, 'aria-label': 'İstem metni', onInput: (e) => setPrompt(p.id, { text: e.target.value }) }))),
+      h('div.add-row.compact',
+        h('button.btn.small', { onClick: () => {
+          updateSettings({ prompts: [...S.prompts, { id: uid(), name: 'Yeni istem', text: 'Ekteki {ders}{konu_tire} sorusunu ' }] });
+          drawPrompts();
+        } }, icon('plus', 16), 'İstem ekle'),
+        h('button.btn.small', { onClick: async () => {
+          if (!(await ask({ title: 'İstemler varsayılana dönsün mü?', body: 'Kendi yazdığın istemler silinir.', confirm: 'Varsayılana dön' }))) return;
+          updateSettings({ prompts: DEFAULT_PROMPTS, defaultPromptId: 'coz' });
+          drawPrompts();
+        } }, 'Varsayılana dön')),
+      h('label.check-row',
+        h('input', { type: 'checkbox', checked: S.copyPromptOnShare, onChange: (e) => updateSettings({ copyPromptOnShare: e.target.checked }) }),
+        'Paylaşırken istemi panoya da kopyala (metni almayan uygulamalarda yapıştırmak için)'),
+    );
+  }
+
+  // Gemini
+  let models = [];
+  const modelList = h('datalist', { id: 'gemini-models' });
+  const keyInput = h('input.grow', { type: 'password', value: S.geminiKey, autocomplete: 'off', placeholder: 'AIza…', 'aria-label': 'Gemini API anahtarı',
+    onInput: (e) => {
+      updateSettings({ geminiKey: e.target.value.trim() });
+      testBtn.disabled = !S.geminiKey;
+    } });
+  const testBtn = h('button.btn.small', { disabled: !S.geminiKey, onClick: async () => {
+    testBtn.disabled = true;
+    testBtn.textContent = 'Deneniyor…';
+    try {
+      models = await listGeminiModels(S.geminiKey.trim());
+      fill(modelList, ...models.map((m) => h('option', { value: m })));
+      toast(`Anahtar çalışıyor (${models.length} model)`);
+    } catch (e) {
+      toast(e.message);
+    } finally {
+      testBtn.disabled = !S.geminiKey;
+      testBtn.textContent = 'Anahtarı test et';
+    }
+  } }, 'Anahtarı test et');
+  const geminiSec = h('section.card', { id: 'yapay-zeka' },
+    h('h2', 'Uygulamada çözüm (Gemini, ücretsiz)'),
+    h('ol.steps.small',
+      h('li', h('a', { href: 'https://aistudio.google.com/apikey', target: '_blank', rel: 'noreferrer' }, 'aistudio.google.com/apikey'), ' adresine Google hesabınla gir.'),
+      h('li', '“Create API key” de, anahtarı kopyala ve aşağı yapıştır.'),
+      h('li', h('b', 'Faturalandırmayı (billing) açma.'), ' Açmadığın sürece ücret çıkmaz; günlük ücretsiz kota dolunca sadece uyarı verir.')),
+    h('label.field', h('span', 'API anahtarı (sadece bu cihazda saklanır)'),
+      h('div.list-row', keyInput, h('button.btn.small', { type: 'button', onClick: (e) => {
+        keyInput.type = keyInput.type === 'password' ? 'text' : 'password';
+        e.currentTarget.textContent = keyInput.type === 'password' ? 'Göster' : 'Gizle';
+      } }, 'Göster'))),
+    h('label.field', h('span', 'Model'),
+      h('input', { list: 'gemini-models', value: S.geminiModel, autocomplete: 'off', onInput: (e) => updateSettings({ geminiModel: e.target.value.trim() }) }), modelList),
+    h('p.muted.small', 'Varsayılan ', h('code', 'gemini-flash-latest'), ' ücretsiz katmanda çalışır. “Anahtarı test et” deyince kullanabileceğin modeller listelenir.'),
+    h('div', testBtn));
+
+  // Senkron
+  const syncDyn = h('div', { style: { display: 'flex', flexDirection: 'column', gap: '10px' } });
+  let email = '';
+  let pw = '';
+  let syncMode = '';
+  let usage = null;
+  let usageFor = null;
+  const configured = () => syncConfigured();
+  const loggedIn = () => configured() && syncStatus.state !== 'signed-out' && syncStatus.state !== 'off' && !!syncStatus.email;
+  const run = async (btns, fn) => {
+    btns.forEach((b) => (b.disabled = true));
+    try {
+      await fn();
+    } catch (e) {
+      toast(e.message);
+    } finally {
+      btns.forEach((b) => (b.disabled = false));
+    }
+  };
+  function drawSync(force) {
+    const mode = !configured() ? 'setup' : loggedIn() ? 'in' : 'login';
+    if (mode === syncMode && mode !== 'in' && !force) return;
+    syncMode = mode;
+    if (mode === 'setup') {
+      fill(syncDyn, 
+        h('details', { open: true },
+          h('summary', 'Kurulum (bir kez, ~5 dk)'),
+          h('ol.steps.small',
+            h('li', h('a', { href: 'https://supabase.com/dashboard', target: '_blank', rel: 'noreferrer' }, 'supabase.com'), "'da ücretsiz hesap aç (kart istemez, kart girme)."),
+            h('li', '“New project” → isim ver, bir veritabanı şifresi belirle, bölge olarak ', h('b', 'Frankfurt (eu-central-1)'), ' seç.'),
+            h('li', 'Sol menü ', h('b', 'SQL Editor'), ' → uygulamayla birlikte verilen ', h('code', 'supabase/schema.sql'), ' dosyasının içeriğini yapıştır → ', h('b', 'Run'), '.'),
+            h('li', h('b', 'Authentication → Sign In / Providers → Email'), ': “Confirm email” seçeneğini kapat (onay e-postasıyla uğraşmamak için).'),
+            h('li', h('b', 'Project Settings → API'), ' (veya “Connect”): ', h('b', 'Project URL'), ' ve ', h('b', 'publishable'), ' (eski projelerde “anon public”) anahtarı aşağıya yapıştır. ', h('b', 'secret / service_role'), ' anahtarını asla girme.'),
+            h('li', 'Aşağıdan e-posta + şifre ile ', h('b', 'Kayıt ol'), '. Tablette aynı adres/anahtarı girip ', h('b', 'Giriş yap'), '.'))),
+      );
+    } else if (mode === 'login') {
+      const inBtn = h('button.btn.primary', { type: 'button', onClick: () => run([inBtn, upBtn], () => signIn(email.trim(), pw)) }, 'Giriş yap');
+      const upBtn = h('button.btn', { type: 'button', onClick: () => run([inBtn, upBtn], async () => {
+        const r = await signUp(email.trim(), pw);
+        toast(r === 'confirm-email' ? 'Onay e-postası gönderildi; onayladıktan sonra Giriş yap.' : 'Hesap oluşturuldu');
+      }) }, 'Kayıt ol');
+      fill(syncDyn, 
+        h('form.form', { onSubmit: (e) => e.preventDefault() },
+          h('label.field', h('span', 'E-posta'), h('input', { type: 'email', autocomplete: 'username', value: email, onInput: (e) => (email = e.target.value) })),
+          h('label.field', h('span', 'Şifre (en az 6 karakter)'), h('input', { type: 'password', autocomplete: 'current-password', value: pw, onInput: (e) => (pw = e.target.value) })),
+          h('div.add-row.compact', inBtn, upBtn)),
+      );
+    } else {
+      const st = syncStatus;
+      const LIMIT = 1024 * 1024 * 1024;
+      if (usageFor !== st.lastSyncAt) {
+        usageFor = st.lastSyncAt;
+        storageUsage().then((u) => {
+          usage = u;
+          if (alive()) drawSync(true);
+        }).catch(() => {});
+      }
+      const syncBtn = h('button.btn.small.primary', { disabled: st.state === 'syncing', onClick: () => syncNow() }, 'Şimdi eşitle');
+      fill(syncDyn, 
+        h('div.sync-info',
+          h('p', 'Hesap: ', h('b', st.email)),
+          h('p.small', 'Durum: ', { idle: 'Eşitlendi', syncing: 'Eşitleniyor…', error: 'Hata', offline: 'Çevrimdışı' }[st.state] ?? '',
+            st.lastSyncAt && h('span.muted', ', son: ' + new Date(st.lastSyncAt).toLocaleString('tr-TR'))),
+          st.error && h('p.error-box.small', st.error),
+          usage &&
+            h('div.usage',
+              h('div.usage-bar', h('div', { style: { width: `${Math.min(100, (usage.bytes / LIMIT) * 100)}%` } })),
+              h('span.small.muted', `Fotoğraf alanı: ${fmtBytes(usage.bytes)} / 1 GB (${usage.files} dosya)`)),
+          h('div.add-row.compact',
+            syncBtn,
+            h('button.btn.small', { onClick: async () => {
+              if (await ask({ title: 'Çıkış yapılsın mı?', body: 'Bu cihazdaki sorular silinmez.', confirm: 'Çıkış yap' })) await signOut();
+            } }, 'Çıkış yap'))),
+      );
+    }
+  }
+  const syncSec = h('section.card', { id: 'senkron' },
+    h('h2', 'Telefon ↔ tablet senkronu (Supabase, ücretsiz)'),
+    h('label.field', h('span', 'Project URL'),
+      h('input', { value: S.supabaseUrl, placeholder: 'https://xxxx.supabase.co', autocomplete: 'off', onInput: (e) => {
+        updateSettings({ supabaseUrl: e.target.value.trim() });
+        drawSync();
+      } })),
+    h('label.field', h('span', 'Publishable (anon) anahtar'),
+      h('input', { value: S.supabaseAnonKey, placeholder: 'sb_publishable_… veya eyJhbGciOi…', autocomplete: 'off', onInput: (e) => {
+        updateSettings({ supabaseAnonKey: e.target.value.trim() });
+        drawSync();
+      } })),
+    syncDyn);
+  onCleanup(on('sync', () => drawSync()));
+
+  // Yedek
+  const backupMsg = h('p.muted.small');
+  const backupBtns = [];
+  const withBusy = async (label, fn) => {
+    backupBtns.forEach((b) => (b.disabled = true));
+    backupMsg.textContent = label;
+    try {
+      await fn();
+    } catch (e) {
+      toast(e.message);
+    } finally {
+      backupBtns.forEach((b) => (b.disabled = false));
+      backupMsg.textContent = '';
+    }
+  };
+  const backupName = () => `makonu-yedek-${new Date().toISOString().slice(0, 10)}.zip`;
+  const restoreInput = h('input', { type: 'file', accept: '.zip,application/zip', 'aria-label': 'Yedek dosyası seç', onChange: (e) => {
+    const f = e.target.files?.[0];
+    e.target.value = '';
+    if (f) withBusy('Geri yükleniyor…', async () => toast(`${await importBackup(f)} soru geri yüklendi`));
+  } });
+  backupBtns.push(
+    h('button.btn.small.primary', { onClick: () => withBusy('Hazırlanıyor…', async () => shareOrDownload(await exportBackup((m) => (backupMsg.textContent = m)), backupName(), 'application/zip')) }, icon('share', 16), 'Yedeği paylaş'),
+    h('button.btn.small', { onClick: () => withBusy('Hazırlanıyor…', async () => downloadBlob(await exportBackup((m) => (backupMsg.textContent = m)), backupName())) }, icon('download', 16), 'İndir'),
+    restoreInput,
+  );
+  const backupSec = section('Yedek', "Tüm soruları ve fotoğrafları tek bir dosyaya kaydet. Drive'a ya da bilgisayara koyarsan telefon değişse bile kaybolmaz.",
+    h('div.add-row.compact', backupBtns[0], backupBtns[1], h('label.btn.small.file-btn', icon('upload', 16), 'Geri yükle', restoreInput)),
+    backupMsg);
+
+  // Hakkında
+  const aboutSec = h('section.card');
+  async function drawAbout() {
+    const q = await db.questions.where('deleted').equals(0).count();
+    const pending = await db.questions.where('dirty').equals(1).count();
+    const est = await navigator.storage?.estimate?.().catch(() => null);
+    const persisted = await navigator.storage?.persisted?.().catch(() => false);
+    if (!alive()) return;
+    const standalone = matchMedia('(display-mode: standalone)').matches;
+    fill(aboutSec, 
+      h('h2', 'Hakkında'),
+      h('p.small', 'Bu cihazda ', h('b', q), ' soru', pending ? `; ${pending} değişiklik buluta gönderilmeyi bekliyor.` : '.'),
+      est?.usage != null &&
+        h('p.small.muted', 'Cihazda kullanılan alan: ' + fmtBytes(est.usage) + (persisted ? '. Kalıcı depolama açık.' : '. Uygulamayı ana ekrana yüklersen veriler daha güvende olur.')),
+      !standalone &&
+        h('p.small', h('b', 'Ana ekrana yükle: '), 'Chrome menüsü (⋮) → “Ana ekrana ekle / Uygulamayı yükle”. Yükledikten sonra ekran görüntüsünü ', h('b', 'Paylaş → Makonu'), ' ile doğrudan ekleyebilirsin.'),
+      h('p.small.muted', 'Makonu v2.0. Veriler sadece senin cihazlarında ve senin Supabase hesabında.'),
+    );
+  }
+
+  root.append(topbar('Ayarlar'), themeSec, subjSec, promptsSec, geminiSec, syncSec, backupSec, aboutSec);
+  await drawSubjects();
+  drawPrompts();
+  drawSync(true);
+  drawAbout();
+  onData(() => {
+    if (!subjList.contains(document.activeElement)) drawSubjects();
+    drawAbout();
+  });
+  const target = query.get('bolum');
+  if (target) setTimeout(() => document.getElementById(target)?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 150);
+}
+
+/* ================================================================
+   YÖNLENDİRME (#/adres) VE AÇILIŞ
+   ================================================================ */
+const ROUTES = [
+  [/^\/$/, pageHome],
+  [/^\/sorular$/, pageList],
+  [/^\/soru\/([^/]+)$/, pageDetail],
+  [/^\/ekle$/, pageCapture],
+  [/^\/tekrar$/, pageReview],
+  [/^\/pdf$/, pageExport],
+  [/^\/ayarlar$/, pageSettings],
+];
+const mainEl = $('#main');
+const appEl = $('#app');
+const navEl = $('#nav');
+let currentHash = '';
+let lastPath = null;
+let popAt = 0;
+const scrollMem = new Map(); // geri gelince kaldığın yere dön
+
+function parseHash() {
+  const raw = decodeURI(location.hash.replace(/^#/, '')) || '/';
+  const i = raw.indexOf('?');
+  const path = (i >= 0 ? raw.slice(0, i) : raw) || '/';
+  return { path, query: new URLSearchParams(i >= 0 ? location.hash.slice(location.hash.indexOf('?') + 1) : '') };
+}
+function go(to, { replace } = {}) {
+  if (replace) {
+    history.replaceState(history.state, '', '#' + to);
+    render();
+  } else if (location.hash === '#' + to) render();
+  else location.hash = to;
+}
+/** Ekranı yeniden çizmeden adresi günceller (filtreler vb.). */
+function replaceHash(hash) {
+  history.replaceState(history.state, '', hash);
+  currentHash = location.hash;
+}
+
+const NAV = [
+  ['/', 'home', 'Ana sayfa'],
+  ['/sorular', 'stack', 'Sorular'],
+  ['/ekle', 'plus', 'Ekle'],
+  ['/tekrar', 'repeat', 'Tekrar'],
+  ['/ayarlar', 'settings', 'Ayarlar'],
+];
+const dueBadge = h('span.badge', { hidden: true });
+function drawNav(path) {
+  fill(navEl, 
+    ...NAV.map(([to, ic, label]) => {
+      const active = path === to || (to === '/sorular' && path.startsWith('/soru/'));
+      const add = to === '/ekle';
+      return h('a' + (add ? '.nav-add' : '') + (active ? '.active' : ''), { href: '#' + to, 'aria-current': active ? 'page' : null },
+        h('span.ico', icon(ic, add ? 24 : 22, add ? { stroke: 2.2 } : {}), to === '/tekrar' && dueBadge), label);
+    }),
+  );
+}
+async function updateDueBadge() {
+  const n = await db.questions.where('nextReviewAt').belowOrEqual(endOfToday()).filter((q) => q.deleted === 0 && q.status === 'open').count();
+  dueBadge.hidden = !n;
+  dueBadge.textContent = n > 99 ? '99+' : n;
+  dueBadge.setAttribute('aria-label', `${n} tekrar`);
+}
+
+async function render() {
+  if (currentHash) scrollMem.set(currentHash, window.scrollY);
+  endScope();
+  currentHash = location.hash;
+  const { path, query } = parseHash();
+  let fn = pageHome;
+  let params = [];
+  for (const [re, f] of ROUTES) {
+    const m = re.exec(path);
+    if (m) {
+      fn = f;
+      params = m.slice(1);
+      break;
+    }
+  }
+  const focus = path.startsWith('/soru/') || path === '/ekle' || (path === '/tekrar' && query.has('oturum'));
+  appEl.classList.toggle('no-nav', focus);
+  drawNav(path);
+  fill(mainEl, );
+  const restore = Date.now() - popAt < 400 ? scrollMem.get(currentHash) : null;
+  if (path !== lastPath || restore == null) window.scrollTo(0, 0);
+  lastPath = path;
+  const hashAtStart = currentHash;
+  try {
+    await fn(mainEl, params, query);
+  } catch (e) {
+    console.error(e);
+    fill(mainEl, h('div.page', h('div.error-box', h('p', 'Bir hata oluştu: ' + e.message), h('button.btn.small', { onClick: () => location.reload() }, 'Yeniden yükle'))));
+  }
+  if (restore != null && currentHash === hashAtStart) window.scrollTo(0, restore);
+}
+
+/** Aşağı çekip yenileme (ana ekrana yüklenen uygulamada tarayıcınınki çalışmıyor). Kaydırmaya karışmaz. */
+function setupPullToRefresh() {
+  const TRIGGER = 80;
+  const MAX = 120;
+  let start = null;
+  let dist = 0;
+  let busy = false;
+  const spin = h('span', icon('repeat', 20));
+  const ind = h('div.ptr', { hidden: true, 'aria-hidden': 'true' }, spin);
+  layer.append(ind);
+  const show = (pull) => {
+    ind.hidden = !pull && !busy;
+    ind.style.transform = `translate(-50%, ${pull - 44}px)`;
+    ind.style.opacity = String(Math.min(1, pull / 40));
+    spin.style.transform = busy ? '' : `rotate(${pull * 3}deg)`;
+    spin.className = busy ? 'ptr-spin' : '';
+  };
+  const blocked = (t) => t instanceof Element && !!t.closest('.viewer, .sheet-wrap, .crop-area, textarea, .no-ptr');
+  window.addEventListener('touchstart', (e) => {
+    start = busy || e.touches.length !== 1 || window.scrollY > 0 || blocked(e.target) ? null : { x: e.touches[0].clientX, y: e.touches[0].clientY };
+    dist = 0;
+  }, { passive: true });
+  window.addEventListener('touchmove', (e) => {
+    if (!start) return;
+    const dy = e.touches[0].clientY - start.y;
+    const dx = Math.abs(e.touches[0].clientX - start.x);
+    if (window.scrollY > 0 || dy <= 0 || dx > dy) {
+      start = null;
+      dist = 0;
+      return show(0);
+    }
+    dist = Math.min(MAX, dy * 0.5);
+    show(dist);
+  }, { passive: true });
+  const end = async () => {
+    if (!start) return;
+    start = null;
+    if (dist < TRIGGER) return show(0);
+    busy = true;
+    show(TRIGGER * 0.7);
+    try {
+      // Yeni sürüm varsa onu da getir
+      const reg = await navigator.serviceWorker?.getRegistration();
+      await Promise.race([reg?.update(), sleep(1500)]);
+    } catch {}
+    location.reload();
+  };
+  window.addEventListener('touchend', end, { passive: true });
+  window.addEventListener('touchcancel', end, { passive: true });
+}
+
+(async function boot() {
+  applyTheme();
+  navigator.storage?.persist?.().catch(() => {});
+  window.addEventListener('beforeinstallprompt', (e) => {
+    e.preventDefault();
+    installEvt = e;
+    emit('install');
+  });
+  window.addEventListener('popstate', () => (popAt = Date.now()));
+  window.addEventListener('hashchange', render);
+  try {
+    await db.open();
+    await ensureDefaults();
+  } catch (e) {
+    fill(mainEl, h('div.page', h('div.error-box', h('p', 'Veritabanı açılamadı: ' + e.message + '. Gizli sekmede ya da depolama kapalıyken Makonu çalışmaz.'))));
+    return;
+  }
+  on('data', debounce(updateDueBadge, 100));
+  await render();
+  updateDueBadge();
+  setupPullToRefresh();
+  startAutoSync();
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+})();
+
+
+
+
+</script>
+</body>
 </html>
