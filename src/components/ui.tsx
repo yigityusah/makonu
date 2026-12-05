@@ -55,11 +55,17 @@ export function AddButtons({ compact, onPick }: { compact?: boolean; onPick?: (f
     <div className={compact ? 'add-row compact' : 'add-row'}>
       <label className="btn primary big">
         <span className="ico">📷</span> Soru çek
-        <input type="file" accept="image/*" capture="environment" hidden onChange={(e) => onFiles(e.target.files)} />
+        <input type="file" accept="image/*" capture="environment" hidden onChange={(e) => {
+            onFiles(e.target.files);
+            e.target.value = '';
+          }} />
       </label>
       <label className="btn big">
         <span className="ico">🖼️</span> Galeriden
-        <input type="file" accept="image/*" multiple hidden onChange={(e) => onFiles(e.target.files)} />
+        <input type="file" accept="image/*" multiple hidden onChange={(e) => {
+            onFiles(e.target.files);
+            e.target.value = '';
+          }} />
       </label>
     </div>
   );

@@ -31,9 +31,10 @@ async function handleShare(request: Request): Promise<Response> {
     const cache = await caches.open(SHARE_CACHE);
     for (const k of await cache.keys()) await cache.delete(k); // eski paylaşımları temizle
     await Promise.all(
+      // Sıra numarası sıfırla doldurulur: 10+ fotoğrafta sıralama bozulmasın ("10" < "2")
       files.map((f, i) =>
         cache.put(
-          new Request(`${base}__shared/${Date.now()}-${i}`),
+          new Request(`${base}__shared/${Date.now()}-${String(i).padStart(4, '0')}`),
           new Response(f, { headers: { 'Content-Type': f.type || 'image/jpeg' } }),
         ),
       ),

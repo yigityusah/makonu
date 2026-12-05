@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import Cropper from 'cropperjs';
 import 'cropperjs/dist/cropper.css';
 import { compressBlob, compressCanvas } from '../lib/image';
+import { toast } from './ui';
 
 /** Fotoğrafı kırpma / döndürme ekranı. Sonuç sıkıştırılmış Blob olarak döner. */
 export default function CropEditor({
@@ -58,6 +59,8 @@ export default function CropEditor({
         fillColor: '#fff',
       });
       onDone(await compressCanvas(canvas));
+    } catch (e) {
+      toast('Fotoğraf işlenemedi: ' + (e as Error).message);
     } finally {
       setBusy(false);
     }
