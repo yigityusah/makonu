@@ -6,6 +6,7 @@ import { INTERVAL_DAYS, endOfToday, onKnown, onUnknown } from '../lib/leitner';
 import { useImageUrl } from '../lib/useImage';
 import { Markdown } from '../lib/markdown';
 import { ImageViewer, SubjectChips, TopBar, useSubjectMap } from '../components/ui';
+import { Icon } from '../components/icons';
 
 function shuffle<T>(a: T[]) {
   const b = [...a];
@@ -63,7 +64,7 @@ export default function Review() {
         </div>
         {due.length > 0 && <SubjectChips allowAll value={subjectId} onChange={setSubjectId} counts={counts} />}
         <button className="btn primary block big" disabled={!dueFiltered.length} onClick={start}>
-          {dueFiltered.length ? `▶ ${dueFiltered.length} soruyu tekrar et` : 'Tekrar edilecek soru yok 🎉'}
+          {dueFiltered.length ? <><Icon name="play" size={18} solid /> {dueFiltered.length} soruyu tekrar et</> : 'Tekrar edilecek soru yok'}
         </button>
       </div>
     );
@@ -75,7 +76,7 @@ export default function Review() {
       <div className="page">
         <TopBar title="Tekrar bitti" />
         <div className="card center">
-          <div className="big-num">🎉</div>
+          <div className="done-mark"><Icon name="check" size={34} strokeWidth={2.4} /></div>
           <p>
             <b>{result.known}</b> bildin · <b>{result.unknown}</b> bilemedin
           </p>
@@ -174,7 +175,7 @@ function ReviewCard({
 
       {!reveal ? (
         <button className="btn block" onClick={() => setReveal(true)}>
-          {hasSolution ? '💡 Çözümü göster' : 'Çözüm eklenmemiş — soruyu aç'}
+          {hasSolution ? <><Icon name="bulb" size={18} /> Çözümü göster</> : 'Çözüm eklenmemiş — soruyu aç'}
         </button>
       ) : (
         <div className="card">
@@ -183,17 +184,17 @@ function ReviewCard({
           {q.aiSolution && <Markdown text={q.aiSolution} />}
           {!hasSolution && <p className="muted">Bu soruya henüz çözüm eklemedin.</p>}
           <Link to={`/soru/${q.id}`} className="link small">
-            Soruyu aç (yapay zekâya sor) ›
+            Soruyu aç (yapay zekâya sor)
           </Link>
         </div>
       )}
 
       <div className="sticky-actions">
         <button className="btn danger grow" onClick={() => answer(false)}>
-          ✗ Bilemedim
+          <Icon name="x" size={18} strokeWidth={2.4} /> Bilemedim
         </button>
         <button className="btn success grow" onClick={() => answer(true)}>
-          ✓ Bildim
+          <Icon name="check" size={18} strokeWidth={2.4} /> Bildim
         </button>
       </div>
       {viewer && <ImageViewer src={viewer} onClose={() => setViewer(null)} />}

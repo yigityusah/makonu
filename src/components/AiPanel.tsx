@@ -7,6 +7,7 @@ import { useSettings } from '../lib/settings';
 import { buildPrompt, copyText, shareQuestionToAi } from '../lib/shareToAi';
 import { getImageBlob } from '../lib/useImage';
 import { toast } from './ui';
+import { Icon } from './icons';
 
 /**
  * Yapay zekâ ile çözüm:
@@ -55,7 +56,7 @@ export default function AiPanel({ q, subjectName }: { q: Question; subjectName: 
 
   return (
     <section className="card ai">
-      <h2>🤖 Yapay zekâ ile çöz</h2>
+      <h2>Yapay zekâ ile çöz</h2>
       {settings.prompts.length > 1 && (
         <div className="chips">
           {settings.prompts.map((p) => (
@@ -68,11 +69,11 @@ export default function AiPanel({ q, subjectName }: { q: Question; subjectName: 
 
       <div className="ai-buttons">
         <button className="btn primary" onClick={share} disabled={!!busy}>
-          📤 Yapay zekâya sor
+          <span className="bl"><Icon name="share" size={18} /> Yapay zekâya sor</span>
           <small>Claude · ChatGPT · Gemini uygulaması</small>
         </button>
         <button className="btn" onClick={solve} disabled={!!busy}>
-          {busy === 'ai' ? '⏳ Çözülüyor…' : q.aiSolution ? '✨ Yeniden çöz' : '✨ Uygulamada çöz'}
+          <span className="bl"><Icon name="spark" size={18} /> {busy === 'ai' ? 'Çözülüyor…' : q.aiSolution ? 'Yeniden çöz' : 'Uygulamada çöz'}</span>
           <small>Gemini ücretsiz API</small>
         </button>
       </div>
@@ -98,7 +99,7 @@ export default function AiPanel({ q, subjectName }: { q: Question; subjectName: 
             </Link>
           )}
           <button className="btn small primary" onClick={share}>
-            📤 Bunun yerine uygulamaya paylaş
+            <Icon name="share" size={16} /> Bunun yerine uygulamaya paylaş
           </button>
         </div>
       )}

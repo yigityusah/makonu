@@ -3,6 +3,7 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { useNavigate } from 'react-router-dom';
 import { db, type Subject } from '../db/local';
 import { useImageUrl } from '../lib/useImage';
+import { Icon } from './icons';
 
 // ---------------- Toast ----------------
 let toastMsg: { text: string; id: number } | null = null;
@@ -54,11 +55,11 @@ export function AddButtons({ compact, onPick }: { compact?: boolean; onPick?: (f
   return (
     <div className={compact ? 'add-row compact' : 'add-row'}>
       <label className="btn primary big">
-        <span className="ico">📷</span> Soru çek
+        <Icon name="camera" size={22} /> Soru çek
         <input type="file" accept="image/*" capture="environment" hidden onChange={(e) => onFiles(e.target.files)} />
       </label>
       <label className="btn big">
-        <span className="ico">🖼️</span> Galeriden
+        <Icon name="image" size={22} /> Galeriden
         <input type="file" accept="image/*" multiple hidden onChange={(e) => onFiles(e.target.files)} />
       </label>
     </div>
@@ -135,7 +136,7 @@ export function Thumb({ imageId, alt }: { imageId: string; alt?: string }) {
 }
 function ThumbImg({ imageId, alt }: { imageId: string; alt?: string }) {
   const { url, missing } = useImageUrl(imageId);
-  if (missing) return <span className="thumb-missing">☁️</span>;
+  if (missing) return <span className="thumb-missing"><Icon name="cloud" size={28} /></span>;
   return url ? <img src={url} alt={alt ?? ''} draggable={false} /> : null;
 }
 
@@ -189,8 +190,8 @@ export function ImageViewer({ src, onClose }: { src: string; onClose: () => void
       onPointerCancel={(e) => pts.current.delete(e.pointerId)}
     >
       <img src={src} alt="" draggable={false} style={{ transform: `translate(${t.x}px, ${t.y}px) scale(${t.s})` }} />
-      <button className="viewer-close" onClick={onClose} onPointerDown={(e) => e.stopPropagation()}>
-        ✕
+      <button className="viewer-close" onClick={onClose} onPointerDown={(e) => e.stopPropagation()} aria-label="Kapat">
+        <Icon name="x" size={22} />
       </button>
       <div className="viewer-hint">İki parmakla yakınlaştır · çift dokun</div>
     </div>
@@ -209,7 +210,7 @@ export function Stars({ value, onChange }: { value: number; onChange?: (v: 1 | 2
           disabled={!onChange}
           onClick={() => onChange?.(i as 1 | 2 | 3)}
         >
-          ★
+          <Icon name="star" size={24} solid={i <= value} strokeWidth={1.6} />
         </button>
       ))}
     </span>
@@ -222,7 +223,7 @@ export function TopBar({ title, back, right }: { title: ReactNode; back?: boolea
     <header className="topbar">
       {back && (
         <button className="icon-btn" onClick={() => (history.length > 1 ? nav(-1) : nav('/'))} aria-label="Geri">
-          ‹
+          <Icon name="back" size={24} />
         </button>
       )}
       <h1>{title}</h1>

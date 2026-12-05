@@ -7,6 +7,7 @@ import { AiError, listGeminiModels } from '../lib/ai';
 import { exportBackup, importBackup, shareOrDownload, downloadBlob } from '../lib/backup';
 import { DEFAULT_PROMPTS, updateSettings, useSettings } from '../lib/settings';
 import { Section, TopBar, fmtBytes, toast, useSubjects } from '../components/ui';
+import { Icon } from '../components/icons';
 
 export default function Settings() {
   const loc = useLocation();
@@ -33,7 +34,7 @@ function SubjectsSection() {
   const subjects = useSubjects();
   const [name, setName] = useState('');
   return (
-    <Section title="📚 Dersler">
+    <Section title="Dersler">
       <div className="list">
         {subjects.map((s) => (
           <div key={s.id} className="list-row">
@@ -52,7 +53,7 @@ function SubjectsSection() {
                   deleteSubject(s.id);
               }}
             >
-              ✕
+              <Icon name="x" size={18} />
             </button>
           </div>
         ))}
@@ -81,7 +82,7 @@ function PromptsSection() {
     updateSettings({ prompts: s.prompts.map((p) => (p.id === id ? { ...p, ...patch } : p)) });
   return (
     <Section
-      title="💬 Yapay zekâ istemleri"
+      title="Yapay zekâ istemleri"
       hint={
         <>
           “Yapay zekâya sor” dediğinde fotoğrafla birlikte gönderilen metin. Kullanabileceğin alanlar: <code>{'{ders}'}</code>{' '}
@@ -96,7 +97,7 @@ function PromptsSection() {
             <input className="grow" value={p.name} onChange={(e) => setPrompt(p.id, { name: e.target.value })} />
             {s.prompts.length > 1 && (
               <button className="icon-btn danger" onClick={() => confirm('İstem silinsin mi?') && updateSettings({ prompts: s.prompts.filter((x) => x.id !== p.id), defaultPromptId: s.defaultPromptId === p.id ? s.prompts.find((x) => x.id !== p.id)!.id : s.defaultPromptId })}>
-                ✕
+                <Icon name="x" size={18} />
               </button>
             )}
           </div>
@@ -105,7 +106,7 @@ function PromptsSection() {
       ))}
       <div className="add-row compact">
         <button className="btn small" onClick={() => updateSettings({ prompts: [...s.prompts, { id: uid(), name: 'Yeni istem', text: 'Ekteki {ders}{konu_tire} sorusunu ' }] })}>
-          ＋ İstem ekle
+          <Icon name="plus" size={16} /> İstem ekle
         </button>
         <button className="btn small" onClick={() => confirm('İstemler varsayılana dönsün mü?') && updateSettings({ prompts: DEFAULT_PROMPTS, defaultPromptId: 'coz' })}>
           Varsayılana dön
@@ -130,7 +131,7 @@ function GeminiSection() {
     try {
       const m = await listGeminiModels(s.geminiKey.trim());
       setModels(m);
-      toast(`Anahtar çalışıyor ✓ (${m.length} model)`);
+      toast(`Anahtar çalışıyor (${m.length} model)`);
     } catch (e) {
       toast(e instanceof AiError ? e.message : String(e));
     } finally {
@@ -139,7 +140,7 @@ function GeminiSection() {
   };
   return (
     <section className="card" id="yapay-zeka">
-      <h2>✨ Uygulamada çözüm (Gemini – ücretsiz)</h2>
+      <h2>Uygulamada çözüm (Gemini – ücretsiz)</h2>
       <ol className="steps small">
         <li>
           <a href="https://aistudio.google.com/apikey" target="_blank" rel="noreferrer">aistudio.google.com/apikey</a> adresine Google hesabınla gir.
@@ -201,7 +202,7 @@ function SyncSection() {
 
   return (
     <section className="card" id="senkron">
-      <h2>☁️ Telefon ↔ tablet senkronu (Supabase – ücretsiz)</h2>
+      <h2>Telefon ↔ tablet senkronu (Supabase – ücretsiz)</h2>
       {!configured && (
         <details open>
           <summary>Kurulum (bir kez, ~5 dk)</summary>
@@ -250,7 +251,7 @@ function SyncSection() {
               onClick={() =>
                 run(async () => {
                   const r = await signUp(email, pw);
-                  toast(r === 'confirm-email' ? 'Onay e-postası gönderildi; onayladıktan sonra Giriş yap.' : 'Hesap oluşturuldu ✓');
+                  toast(r === 'confirm-email' ? 'Onay e-postası gönderildi; onayladıktan sonra Giriş yap.' : 'Hesap oluşturuldu');
                 })
               }
             >
@@ -268,7 +269,7 @@ function SyncSection() {
           <p className="small">
             Durum:{' '}
             {
-              { idle: '✓ Eşitlendi', syncing: '⏳ Eşitleniyor…', error: '⚠️ Hata', offline: '📴 Çevrimdışı', off: '', 'signed-out': '' }[st.state]
+              { idle: 'Eşitlendi', syncing: 'Eşitleniyor…', error: 'Hata', offline: 'Çevrimdışı', off: '', 'signed-out': '' }[st.state]
             }
             {st.lastSyncAt && <span className="muted"> · son: {new Date(st.lastSyncAt).toLocaleString('tr-TR')}</span>}
           </p>
@@ -302,7 +303,7 @@ function BackupSection() {
   const [busy, setBusy] = useState<string | null>(null);
   const name = `makonu-yedek-${new Date().toISOString().slice(0, 10)}.zip`;
   return (
-    <Section title="💾 Yedek" hint="Tüm soruları ve fotoğrafları tek bir dosyaya kaydet. Drive'a ya da bilgisayara koyarsan telefon değişse bile kaybolmaz.">
+    <Section title="Yedek" hint="Tüm soruları ve fotoğrafları tek bir dosyaya kaydet. Drive'a ya da bilgisayara koyarsan telefon değişse bile kaybolmaz.">
       <div className="add-row compact">
         <button
           className="btn small primary"
@@ -317,7 +318,7 @@ function BackupSection() {
             }
           }}
         >
-          📤 Yedeği paylaş
+          <Icon name="share" size={16} /> Yedeği paylaş
         </button>
         <button
           className="btn small"
@@ -331,10 +332,10 @@ function BackupSection() {
             }
           }}
         >
-          ⬇️ İndir
+          <Icon name="download" size={16} /> İndir
         </button>
         <label className="btn small">
-          📥 Geri yükle
+          <Icon name="upload" size={16} /> Geri yükle
           <input
             type="file"
             accept=".zip,application/zip"
@@ -377,7 +378,7 @@ function AboutSection() {
   }, []);
   const standalone = window.matchMedia('(display-mode: standalone)').matches;
   return (
-    <Section title="ℹ️ Hakkında">
+    <Section title="Hakkında">
       <p className="small">
         Bu cihazda <b>{counts?.q ?? 0}</b> soru
         {counts?.pending ? ` · ${counts.pending} değişiklik buluta gönderilmeyi bekliyor` : ''}.
@@ -385,12 +386,12 @@ function AboutSection() {
       {est?.usage != null && (
         <p className="small muted">
           Cihazda kullanılan alan: {fmtBytes(est.usage)}
-          {est.persisted ? ' · kalıcı depolama açık ✓' : ' · uygulamayı ana ekrana yüklersen veriler daha güvende olur'}
+          {est.persisted ? ' · kalıcı depolama açık' : ' · uygulamayı ana ekrana yüklersen veriler daha güvende olur'}
         </p>
       )}
       {!standalone && (
         <p className="small">
-          📲 <b>Ana ekrana yükle:</b> Chrome menüsü (⋮) → “Ana ekrana ekle / Uygulamayı yükle”. Yükledikten sonra ekran görüntüsünü
+          <b>Ana ekrana yükle:</b> Chrome menüsü (⋮) → “Ana ekrana ekle / Uygulamayı yükle”. Yükledikten sonra ekran görüntüsünü
           <b> Paylaş → Makonu</b> ile doğrudan ekleyebilirsin.
         </p>
       )}

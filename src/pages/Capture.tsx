@@ -71,7 +71,7 @@ export default function Capture() {
       await addQuestion({ ...form, topic: form.topic.trim(), source: form.source.trim() }, cropped);
       localStorage.setItem(LAST_KEY, JSON.stringify({ subjectId: form.subjectId, topic: form.topic, source: form.source }));
       setSaved((n) => n + 1);
-      toast('Soru kaydedildi ✓');
+      toast('Soru kaydedildi');
       setForm((f) => ({ ...f, note: '', tags: [] }));
       setFormKey((k) => k + 1);
       next();
@@ -87,7 +87,7 @@ export default function Capture() {
     return (
       <div className="page">
         <TopBar title="Soru ekle" back />
-        {saved > 0 && <p className="success-box">✓ {saved} soru kaydedildi.</p>}
+        {saved > 0 && <p className="success-box">{saved} soru kaydedildi.</p>}
         <AddButtons onPick={enqueue} />
         <div className="card muted small">
           <p>
@@ -133,7 +133,7 @@ export default function Capture() {
           Atla
         </button>
         <button className="btn primary grow" onClick={save} disabled={saving}>
-          {saving ? 'Kaydediliyor…' : queue.length > 1 ? 'Kaydet ve sonraki ›' : 'Kaydet ✓'}
+          {saving ? 'Kaydediliyor…' : queue.length > 1 ? 'Kaydet ve sonraki' : 'Kaydet'}
         </button>
       </div>
     </div>

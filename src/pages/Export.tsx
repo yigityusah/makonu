@@ -5,6 +5,7 @@ import { db, type Question } from '../db/local';
 import { buildPdf, type PdfOptions } from '../lib/pdf';
 import { downloadBlob, shareOrDownload } from '../lib/backup';
 import { Section, TopBar, toast, useSubjects } from '../components/ui';
+import { Icon } from '../components/icons';
 
 type Range = 'all' | '7' | '30';
 
@@ -152,18 +153,18 @@ export default function Export() {
       </Section>
 
       <button className="btn primary block big" disabled={!list.length || !!progress} onClick={make}>
-        {progress ?? `🖨️ ${list.length} soruyla PDF oluştur`}
+        {progress ?? `${list.length} soruyla PDF oluştur`}
       </button>
 
       {pdf && (
         <div className="card success-box">
-          <p>✓ PDF hazır ({(pdf.size / 1024 / 1024).toFixed(1)} MB)</p>
+          <p>PDF hazır ({(pdf.size / 1024 / 1024).toFixed(1)} MB)</p>
           <div className="add-row compact">
             <button className="btn primary" onClick={() => shareOrDownload(pdf, fileName, 'application/pdf')}>
-              📤 Paylaş / yazdır
+              <Icon name="share" size={18} /> Paylaş / yazdır
             </button>
             <button className="btn" onClick={() => downloadBlob(pdf, fileName)}>
-              ⬇️ İndir
+              <Icon name="download" size={18} /> İndir
             </button>
           </div>
         </div>

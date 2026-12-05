@@ -2,13 +2,14 @@ import { useEffect, useRef, useState } from 'react';
 import Cropper from 'cropperjs';
 import 'cropperjs/dist/cropper.css';
 import { compressBlob, compressCanvas } from '../lib/image';
+import { Icon } from './icons';
 
 /** Fotoğrafı kırpma / döndürme ekranı. Sonuç sıkıştırılmış Blob olarak döner. */
 export default function CropEditor({
   file,
   onDone,
   onCancel,
-  doneLabel = 'Devam ›',
+  doneLabel = 'Devam',
 }: {
   file: Blob;
   onDone: (b: Blob) => void;
@@ -69,11 +70,11 @@ export default function CropEditor({
         <img ref={imgRef} src={url} alt="" />
       </div>
       <div className="crop-tools">
-        <button className="icon-btn" onClick={() => cropper.current?.rotate(-90)} title="Sola döndür">
-          ⟲
+        <button className="icon-btn" onClick={() => cropper.current?.rotate(-90)} title="Sola döndür" aria-label="Sola döndür">
+          <Icon name="rotL" size={22} />
         </button>
-        <button className="icon-btn" onClick={() => cropper.current?.rotate(90)} title="Sağa döndür">
-          ⟳
+        <button className="icon-btn" onClick={() => cropper.current?.rotate(90)} title="Sağa döndür" aria-label="Sağa döndür">
+          <Icon name="rotR" size={22} />
         </button>
         <button className="btn small" onClick={() => cropper.current?.reset()}>
           Sıfırla

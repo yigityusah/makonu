@@ -8,6 +8,7 @@ import CropEditor from '../components/CropEditor';
 import QuestionForm, { type FormValue } from '../components/QuestionForm';
 import AiPanel from '../components/AiPanel';
 import { ImageViewer, TopBar, fmtDate, toast, useSubjectMap } from '../components/ui';
+import { Icon } from '../components/icons';
 
 export default function QuestionDetail() {
   const { id = '' } = useParams();
@@ -66,7 +67,7 @@ function Detail({ q, subjectName, color }: { q: Question; subjectName: string; c
         <TopBar title="Çözüm fotoğrafını kırp" back />
         <CropEditor
           file={solFile}
-          doneLabel="Kaydet ✓"
+          doneLabel="Kaydet"
           onCancel={() => setSolFile(null)}
           onDone={async (b) => {
             await setSolutionImage(q.id, b);
@@ -106,7 +107,7 @@ function Detail({ q, subjectName, color }: { q: Question; subjectName: string; c
               nav(-1);
             }}
           >
-            🗑️
+            <Icon name="trash" size={22} />
           </button>
         }
       />
@@ -121,7 +122,7 @@ function Detail({ q, subjectName, color }: { q: Question; subjectName: string; c
 
           <div className="status-row">
             <button className={'btn ' + (q.status === 'solved' ? 'success' : '')} onClick={toggleStatus}>
-              {q.status === 'solved' ? '✅ Çözdüm' : '❌ Hâlâ yapamıyorum'}
+              {q.status === 'solved' ? <><Icon name="check" size={18} strokeWidth={2.4} /> Çözdüm</> : 'Hâlâ yapamıyorum'}
             </button>
             <span className="muted small">
               {q.status === 'open'
@@ -135,7 +136,7 @@ function Detail({ q, subjectName, color }: { q: Question; subjectName: string; c
 
         <div className="detail-side">
           <section className="card">
-            <h2>💡 Çözümüm</h2>
+            <h2>Çözümüm</h2>
             {sol.url ? (
               <div className="sol-img-wrap">
                 <img className="question-img" src={sol.url} alt="Çözüm" onClick={() => setViewer(sol.url)} />
@@ -146,11 +147,11 @@ function Detail({ q, subjectName, color }: { q: Question; subjectName: string; c
             ) : (
               <div className="add-row compact">
                 <label className="btn small">
-                  📷 Çözüm fotoğrafı
+                  <Icon name="camera" size={16} /> Çözüm fotoğrafı
                   <input type="file" accept="image/*" capture="environment" hidden onChange={(e) => e.target.files?.[0] && setSolFile(e.target.files[0])} />
                 </label>
                 <label className="btn small">
-                  🖼️ Galeriden
+                  <Icon name="image" size={16} /> Galeriden
                   <input type="file" accept="image/*" hidden onChange={(e) => e.target.files?.[0] && setSolFile(e.target.files[0])} />
                 </label>
               </div>
@@ -164,7 +165,7 @@ function Detail({ q, subjectName, color }: { q: Question; subjectName: string; c
           </section>
 
           <section className="card">
-            <h2>📝 Bilgiler</h2>
+            <h2>Bilgiler</h2>
             <QuestionForm value={form} onChange={setForm} />
             <p className="muted small">
               Eklenme: {fmtDate(q.createdAt)} · {q.reviewCount} kez tekrar edildi · {q.wrongCount} kez bilemedin
