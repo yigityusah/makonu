@@ -1,10 +1,10 @@
-# 🦉 Baykuş – Soru Defteri
+# Makonu – Soru Defteri
 
 Yapamadığın soruların fotoğrafını çek, ders/konuya göre düzenle, aralıklı tekrarla çalış, PDF yap ve yapay zekâya çözdür.
 Telefona ve tablete **uygulama gibi yüklenen** bir PWA'dır. Mağaza yok, ücret yok.
 
 ## Özellikler
-- 📷 Kamera / galeri / **Paylaş menüsü** ile soru ekleme (ekran görüntüsü → Paylaş → Baykuş), kırpma ve döndürme
+- 📷 Kamera / galeri / **Paylaş menüsü** ile soru ekleme (ekran görüntüsü → Paylaş → Makonu), kırpma ve döndürme
 - 📚 Ders, konu, kaynak, etiket, zorluk, not; arama ve filtreler
 - 🔁 Aralıklı tekrar (1 → 3 → 7 → 14 → 30 gün)
 - 🖨️ PDF çıktısı (sayfada 1–3 soru, çözümler sonda ya da altında)
@@ -29,8 +29,8 @@ Paylaş menüsü ve “ana ekrana yükle” için uygulamanın **https** adresin
 1. Bilgisayarda bu klasörde `npm install` ve ardından `npm run build` çalıştır → `dist` klasörü oluşur.
 2. <https://dash.cloudflare.com> → ücretsiz hesap aç (kart girme).
 3. **Workers & Pages → Create → Pages → Upload assets** (doğrudan yükleme).
-4. Proje adı ver (ör. `baykus-ders`), **`dist` klasörünü sürükle-bırak** → Deploy.
-5. Sana `https://baykus-ders.pages.dev` gibi bir adres verir.
+4. Proje adı ver (ör. `makonu-ders`), **`dist` klasörünü sürükle-bırak** → Deploy.
+5. Sana `https://makonu-ders.pages.dev` gibi bir adres verir.
 
 > Alternatif: <https://app.netlify.com/drop> sayfasına `dist` klasörünü sürükle (ücretsiz hesapla kalıcı olur).
 
@@ -39,7 +39,7 @@ Paylaş menüsü ve “ana ekrana yükle” için uygulamanın **https** adresin
 ## 2) Telefona ve tablete yükle
 1. Android'de **Chrome** ile adresi aç.
 2. ⋮ menü → **Uygulamayı yükle** (veya “Ana ekrana ekle”).
-3. Artık ekran görüntüsü aldıktan sonra **Paylaş → Baykuş** görünür.
+3. Artık ekran görüntüsü aldıktan sonra **Paylaş → Makonu** görünür.
 
 ## 3) Telefon ↔ tablet senkronu (Supabase)
 1. <https://supabase.com/dashboard> → ücretsiz hesap → **New project** (bölge: Frankfurt).

@@ -1,5 +1,5 @@
 /** Service worker'ın Paylaş menüsünden aldığı fotoğrafları okur ve önbellekten siler. */
-const SHARE_CACHE = 'baykus-shared';
+const SHARE_CACHE = 'makonu-shared';
 
 export async function takeSharedFiles(): Promise<Blob[]> {
   if (!('caches' in window)) return [];

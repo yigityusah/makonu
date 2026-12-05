@@ -10,10 +10,10 @@ cleanupOutdatedCaches();
 // Uygulama dosyaları önbelleğe alınır → internetsiz de açılır ("./" → index.html)
 precacheAndRoute(self.__WB_MANIFEST);
 
-const SHARE_CACHE = 'baykus-shared';
+const SHARE_CACHE = 'makonu-shared';
 
 /**
- * Android "Paylaş" → Baykuş: paylaşılan fotoğraflar POST ile buraya gelir.
+ * Android "Paylaş" → Makonu: paylaşılan fotoğraflar POST ile buraya gelir.
  * Dosyaları geçici önbelleğe koyup "Yeni soru" ekranına yönlendiriyoruz.
  */
 self.addEventListener('fetch', (event: FetchEvent) => {

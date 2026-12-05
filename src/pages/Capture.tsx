@@ -6,7 +6,7 @@ import CropEditor from '../components/CropEditor';
 import QuestionForm, { type FormValue } from '../components/QuestionForm';
 import { AddButtons, TopBar, clearPendingFiles, peekPendingFiles, toast, useSubjects } from '../components/ui';
 
-const LAST_KEY = 'baykus-last-form';
+const LAST_KEY = 'makonu-last-form';
 
 function initialForm(): FormValue {
   // Aynı kitaptan art arda soru eklerken ders/kaynak hatırlansın
@@ -91,7 +91,7 @@ export default function Capture() {
         <AddButtons onPick={enqueue} />
         <div className="card muted small">
           <p>
-            <b>İpucu:</b> Ekran görüntüsü aldıktan sonra <b>Paylaş → Baykuş</b>'u seçersen soru doğrudan buraya gelir
+            <b>İpucu:</b> Ekran görüntüsü aldıktan sonra <b>Paylaş → Makonu</b>'u seçersen soru doğrudan buraya gelir
             (uygulamayı ana ekrana yüklemiş olman gerekir).
           </p>
           <p>Birden fazla fotoğrafı galeriden aynı anda seçebilirsin; sırayla kırpıp kaydedersin.</p>

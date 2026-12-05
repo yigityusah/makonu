@@ -300,7 +300,7 @@ function SyncSection() {
 // ---------------- Yedek ----------------
 function BackupSection() {
   const [busy, setBusy] = useState<string | null>(null);
-  const name = `baykus-yedek-${new Date().toISOString().slice(0, 10)}.zip`;
+  const name = `makonu-yedek-${new Date().toISOString().slice(0, 10)}.zip`;
   return (
     <Section title="💾 Yedek" hint="Tüm soruları ve fotoğrafları tek bir dosyaya kaydet. Drive'a ya da bilgisayara koyarsan telefon değişse bile kaybolmaz.">
       <div className="add-row compact">
@@ -391,10 +391,10 @@ function AboutSection() {
       {!standalone && (
         <p className="small">
           📲 <b>Ana ekrana yükle:</b> Chrome menüsü (⋮) → “Ana ekrana ekle / Uygulamayı yükle”. Yükledikten sonra ekran görüntüsünü
-          <b> Paylaş → Baykuş</b> ile doğrudan ekleyebilirsin.
+          <b> Paylaş → Makonu</b> ile doğrudan ekleyebilirsin.
         </p>
       )}
-      <p className="small muted">Baykuş v1.0 · Veriler sadece senin cihazlarında ve senin Supabase hesabında.</p>
+      <p className="small muted">Makonu v1.0 · Veriler sadece senin cihazlarında ve senin Supabase hesabında.</p>
     </Section>
   );
 }

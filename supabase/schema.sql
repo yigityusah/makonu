@@ -1,4 +1,4 @@
--- Baykuş – Soru Defteri: Supabase kurulumu
+-- Makonu – Soru Defteri: Supabase kurulumu
 -- Supabase panelinde: SQL Editor → New query → bu dosyanın tamamını yapıştır → Run.
 -- Birden fazla kez çalıştırmak güvenlidir.
 

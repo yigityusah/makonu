@@ -1,16 +1,19 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <rect width="512" height="512" rx="112" fill="#4f46e5"/>
-  <!-- baykuş gövdesi -->
-  <path d="M256 92c-70 0-132 40-132 128v92c0 66 59 112 132 112s132-46 132-112v-92c0-88-62-128-132-128z" fill="#eef2ff"/>
-  <!-- kulaklar -->
-  <path d="M136 150l-12-62 70 40zM376 150l12-62-70 40z" fill="#eef2ff"/>
-  <!-- gözler -->
-  <circle cx="200" cy="220" r="48" fill="#fff" stroke="#312e81" stroke-width="10"/>
-  <circle cx="312" cy="220" r="48" fill="#fff" stroke="#312e81" stroke-width="10"/>
-  <circle cx="200" cy="224" r="20" fill="#312e81"/>
-  <circle cx="312" cy="224" r="20" fill="#312e81"/>
-  <!-- gaga -->
-  <path d="M256 258l-20 22h40z" fill="#f59e0b"/>
-  <!-- soru işareti -->
-  <text x="256" y="402" font-family="Arial, sans-serif" font-size="96" font-weight="700" fill="#4f46e5" text-anchor="middle">?</text>
+  <!-- Makonu: siyah zemin, beyaz kamera vizörü çerçevesi, ortada beyaz "m" -->
+  <rect width="512" height="512" fill="#000"/>
+  <g fill="none" stroke="#fff" stroke-linecap="round" stroke-linejoin="round">
+    <!-- vizör köşeleri -->
+    <g stroke-width="20">
+      <path d="M118 184V118H184"/>
+      <path d="M328 118H394V184"/>
+      <path d="M394 328V394H328"/>
+      <path d="M184 394H118V328"/>
+    </g>
+    <!-- netleme işaretleri -->
+    <g stroke-width="8" opacity="0.55">
+      <path d="M256 136V152M256 360V376M128 256H142M370 256H384"/>
+    </g>
+    <!-- m harfi -->
+    <path stroke-width="40" transform="translate(0 -10)" d="M172 330V244a42 42 0 0 1 84 0V330M256 244a42 42 0 0 1 84 0V330"/>
+  </g>
 </svg>

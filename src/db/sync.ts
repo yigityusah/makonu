@@ -22,7 +22,7 @@ export function getClient(): SupabaseClient | null {
   const k = supabaseUrl + '|' + supabaseAnonKey;
   if (!client || k !== clientKey) {
     client = createClient(supabaseUrl.trim(), supabaseAnonKey.trim(), {
-      auth: { persistSession: true, autoRefreshToken: true, storageKey: 'baykus-auth' },
+      auth: { persistSession: true, autoRefreshToken: true, storageKey: 'makonu-auth' },
     });
     clientKey = k;
   }
@@ -43,11 +43,11 @@ export interface SyncStatus {
   error?: string;
   email?: string;
 }
-let status: SyncStatus = { state: 'off', lastSyncAt: Number(localStorage.getItem('baykus-last-sync')) || undefined };
+let status: SyncStatus = { state: 'off', lastSyncAt: Number(localStorage.getItem('makonu-last-sync')) || undefined };
 const listeners = new Set<() => void>();
 function setStatus(s: Partial<SyncStatus>) {
   status = { ...status, ...s };
-  if (s.lastSyncAt) localStorage.setItem('baykus-last-sync', String(s.lastSyncAt));
+  if (s.lastSyncAt) localStorage.setItem('makonu-last-sync', String(s.lastSyncAt));
   listeners.forEach((l) => l());
 }
 export function useSyncStatus() {

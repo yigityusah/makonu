@@ -1,5 +1,5 @@
 {
-  "name": "baykus-soru-defteri",
+  "name": "makonu-soru-defteri",
   "private": true,
   "version": "1.0.0",
   "type": "module",
@@ -7,7 +7,7 @@
     "dev": "vite",
     "build": "tsc -p tsconfig.json && vite build",
     "preview": "vite preview",
-    "icons": "pwa-assets-generator --preset minimal-2023 public/logo.svg"
+    "icons": "pwa-assets-generator"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.120.0",

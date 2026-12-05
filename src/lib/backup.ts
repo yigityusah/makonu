@@ -6,7 +6,7 @@ export async function exportBackup(onProgress?: (p: string) => void): Promise<Bl
   const zip = new JSZip();
   const questions = await db.questions.where('deleted').equals(0).toArray();
   const subjects = await db.subjects.where('deleted').equals(0).toArray();
-  zip.file('data.json', JSON.stringify({ app: 'baykus', version: 1, exportedAt: new Date().toISOString(), questions, subjects }, null, 1));
+  zip.file('data.json', JSON.stringify({ app: 'makonu', version: 1, exportedAt: new Date().toISOString(), questions, subjects }, null, 1));
   const ids = questions.flatMap((q) => [q.imageId, q.solutionImageId].filter(Boolean) as string[]);
   const folder = zip.folder('images')!;
   let i = 0;
@@ -22,9 +22,9 @@ export async function exportBackup(onProgress?: (p: string) => void): Promise<Bl
 export async function importBackup(file: Blob): Promise<{ questions: number; subjects: number }> {
   const zip = await JSZip.loadAsync(file);
   const json = await zip.file('data.json')?.async('string');
-  if (!json) throw new Error('Bu dosya bir Baykuş yedeği değil.');
+  if (!json) throw new Error('Bu dosya bir Makonu yedeği değil.');
   const data = JSON.parse(json) as { app: string; questions: Question[]; subjects: Subject[] };
-  if (data.app !== 'baykus') throw new Error('Bu dosya bir Baykuş yedeği değil.');
+  if (data.app !== 'makonu' && data.app !== 'baykus') throw new Error('Bu dosya bir Makonu yedeği değil.');
 
   let qn = 0;
   let sn = 0;

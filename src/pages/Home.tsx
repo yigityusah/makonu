@@ -65,7 +65,7 @@ export default function Home() {
     <div className="page">
       <header className="home-head">
         <div>
-          <h1>🦉 Baykuş</h1>
+          <h1 className="brand"><img src="./logo.svg" alt="" /> Makonu</h1>
           <p className="muted">Yanlış soru defterin</p>
         </div>
         <SyncBadge />
@@ -73,7 +73,7 @@ export default function Home() {
 
       {install && (
         <button className="banner" onClick={() => install.prompt()}>
-          📲 Baykuş'u ana ekrana yükle — Paylaş menüsünde de çıksın
+          📲 Makonu'yu ana ekrana yükle — Paylaş menüsünde de çıksın
         </button>
       )}
 

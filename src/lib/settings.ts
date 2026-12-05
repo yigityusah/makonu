@@ -58,7 +58,7 @@ const DEFAULTS: Settings = {
   copyPromptOnShare: true,
 };
 
-const KEY = 'baykus-settings';
+const KEY = 'makonu-settings';
 let cache: Settings = load();
 const listeners = new Set<() => void>();
 

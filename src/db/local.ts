@@ -60,7 +60,7 @@ class AppDB extends Dexie {
   meta!: Table<Meta, string>;
 
   constructor() {
-    super('baykus');
+    super('makonu');
     this.version(1).stores({
       questions: 'id, subjectId, status, nextReviewAt, createdAt, updatedAt, deleted, dirty',
       subjects: 'id, sort, deleted, dirty',
