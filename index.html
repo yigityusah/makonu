@@ -319,6 +319,7 @@ input[type='color'] { width: 36px; height: 36px; border: 1px solid var(--line); 
 .status-line { font-size: 0.84rem; color: var(--muted); }
 .sol-img-wrap { display: flex; flex-direction: column; gap: 4px; }
 .ai-buttons { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.ai-main { flex-direction: column; gap: 4px; }
 .ai-buttons .btn { flex-direction: column; gap: 4px; padding: 12px 8px; }
 .prompt-box { background: var(--raised); border: 1px solid var(--line); border-radius: var(--radius); padding: 10px; display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
 .prompt-box pre { white-space: pre-wrap; margin: 0; font-family: inherit; font-size: 0.85rem; }
@@ -670,7 +671,8 @@ const OLD_PROMPTS_V1 = [
   {ders} {konu} {konu_tire} {konu_en} {sinav} {kaynak} {kaynak_satiri}
   {dogru_cevap} {dogru_cevap_satiri} {hata_nedeni} {not} {not_satiri}
 */
-const DEFAULT_PROMPTS = [
+/** 2. sürümün istemleri (değiştirilmemişse yenileriyle değişir). */
+const OLD_PROMPTS_V2 = [
   {
     id: 'coz',
     name: 'Adım adım çöz',
@@ -756,16 +758,147 @@ const DEFAULT_PROMPTS = [
       'Türkçe yaz. En son satırda yalnızca: Cevap: X',
   },
 ];
+/*
+  Yapay zekâ istemleri. Kullanılabilen alanlar:
+  {ders} {konu} {konu_tire} {konu_en} {konu_bilgi} {sinav} {kaynak} {kaynak_satiri}
+  {dogru_cevap} {dogru_cevap_satiri} {benim_cevabim} {benim_cevabim_satiri}
+  {hata_nedeni} {hata_nedeni_satiri} {not} {not_satiri} {ders_kurallari}
+*/
+const PROMPT_TAIL =
+  'SONUNDA\n' +
+  '- Bu soru tipinin tuzağı ve benzer sorularda işime yarayacak tek cümlelik ipucu.\n' +
+  '- Sonra tekrar etmem için 3 maddelik mini özet.\n' +
+  '- En son satırda yalnızca: Cevap: X\n\n' +
+  'Türkçe, sade ve bir lise öğrencisinin anlayacağı dilde yaz.';
+const DEFAULT_PROMPTS = [
+  {
+    id: 'ders',
+    name: 'Derse özel çöz',
+    text:
+      "Sen ÖSYM soru tarzını çok iyi bilen, YKS'ye hazırlanan öğrencilere ders veren deneyimli bir {ders} öğretmenisin. Ekteki görseldeki soruyu bana anlat.\n\n" +
+      'SORU BİLGİLERİ\n' +
+      'Sınav: {sinav} · Ders: {ders}{konu_bilgi}{kaynak_satiri}{dogru_cevap_satiri}{benim_cevabim_satiri}{hata_nedeni_satiri}{not_satiri}\n\n' +
+      'ADIMLAR\n' +
+      '1. Soruyu ve şekil / grafik / tablodaki her ayrıntıyı eksiksiz oku (eksen etiketleri, içi dolu-boş noktalar, kesikli çizgiler, birimler). Okuyamadığın yer varsa tahmin etme, söyle.\n' +
+      '2. Sorunun ölçtüğü kazanımı ve anahtar fikri tek cümleyle söyle.\n' +
+      '3. Adım adım, işlem atlamadan çöz; her adımın nedenini kısaca açıkla.\n' +
+      '4. Öncüllü (I, II, III) sorularda her öncülü ayrı incele; "her zaman" isteniyorsa genel gerekçe ya da koşulları sağlayan bir karşı örnek ver.\n' +
+      '5. Sonucu seçeneklerle karşılaştır, diğer seçenekleri kısaca ele.\n' +
+      '6. Benim işaretlediğim cevap verildiyse: o şıkka neden gitmiş olabileceğimi ve hangi düşünce hatasını yaptığımı açıkla.\n\n' +
+      '{ders_kurallari}\n\n' +
+      PROMPT_TAIL,
+  },
+  {
+    id: 'coz',
+    name: 'Adım adım çöz',
+    text:
+      "Sen YKS'ye hazırlanan bir öğrenciye özel ders veren, ÖSYM soru tarzını çok iyi bilen deneyimli bir {ders} öğretmenisin.\n\n" +
+      'Ekteki görselde {sinav} {ders}{konu_tire} sorusu var.{kaynak_satiri}{dogru_cevap_satiri}{benim_cevabim_satiri}{not_satiri}\n\n' +
+      'ÖNCE SORUYU OKU\n' +
+      '1. Soru kökünü, verilen tüm bilgileri ve seçenekleri eksiksiz yaz.\n' +
+      '2. Şekil, grafik ya da tablo varsa her ayrıntıyı tek tek belirt: eksen etiketleri, içi dolu / içi boş noktalar, kesikli yardımcı çizgiler, kesişim noktaları, açı ve uzunluk işaretleri, birimler. Okuyamadığın ya da emin olmadığın bir yer varsa tahmin etme, açıkça söyle.\n' +
+      '3. Kökteki kritik ifadeleri vurgula: "her zaman", "kesinlikle", "olabilir", "en az / en çok", "hangisi değildir" gibi.\n\n' +
+      'ÇÖZ\n' +
+      '4. Sorunun ölçtüğü kazanımı ve kullanacağın temel fikri bir cümleyle söyle.\n' +
+      '5. Adım adım çöz; işlem atlama ve her adımın nedenini kısaca açıkla. Şekilden çıkardığın her bilgiyi gerekçesiyle yaz (örneğin "dolu nokta y ekseni üzerinde olduğu için bu değer x = 0\'da alınıyor").\n' +
+      '6. Öncüllü (I, II, III) sorularda her öncülü ayrı incele. "Her zaman doğru" isteniyorsa ya genel bir gerekçe ver ya da tüm koşulları sağlayan somut bir karşı örnek göster.\n' +
+      '7. Sonucu seçeneklerle karşılaştır, diğer seçeneklerin neden elendiğini kısaca belirt.\n' +
+      '8. Sonucu başka bir yolla ya da yerine koyarak kontrol et.\n\n' +
+      PROMPT_TAIL,
+  },
+  {
+    id: 'coz_en',
+    name: 'Detaylı çöz (İngilizce istem)',
+    text:
+      "You are an experienced {ders} teacher preparing a student for Turkey's university entrance exam ({sinav}). You know the ÖSYM question style very well.\n\n" +
+      'The attached image contains a {ders} question{konu_en}.{kaynak_satiri}{dogru_cevap_satiri}{benim_cevabim_satiri}{not_satiri}\n\n' +
+      'Read first:\n' +
+      '1. Transcribe the question stem, all given information and every answer choice exactly.\n' +
+      '2. If there is a figure, graph or table, list every detail: axis labels, filled vs. open endpoints, dashed guide lines, intersections, marked angles and lengths, units. If anything is unreadable, say so instead of guessing.\n' +
+      '3. Point out critical wording such as "her zaman" (always), "kesinlikle" (certainly), "olabilir" (can be), "en az / en çok" (minimum / maximum), "hangisi değildir" (which is NOT).\n\n' +
+      'Solve:\n' +
+      '4. State in one sentence the skill being tested and the key idea.\n' +
+      '5. Solve step by step without skipping algebra, and justify every step and every fact you take from the figure. Draw a graph or diagram whenever it helps (as an image if you can, otherwise as a table or text sketch).\n' +
+      '6. For statement questions (I, II, III), check each statement separately: give a general argument, or a concrete counterexample that satisfies all given conditions.\n' +
+      '7. Compare with the choices and briefly explain why the other choices fail. If my chosen answer is given, explain the reasoning error that likely led me there.\n' +
+      '8. Verify the result another way or by substitution.\n\n' +
+      'Finish with the most common trap in this question, a one-line tip for similar questions and a 3-bullet summary.\n\n' +
+      'Write your entire answer in Turkish, in plain language a high-school student understands. The last line must be only: Cevap: X',
+  },
+  {
+    id: 'ipucu',
+    name: 'Sadece ipucu ver',
+    text:
+      'Ekteki {sinav} {ders}{konu_tire} sorusunu kendim çözmek istiyorum. Çözümü ve cevabı SÖYLEME.{not_satiri}\n\n' +
+      '1. Önce soruyu ve şekildeki / grafikteki bilgileri doğru okuduğundan emin ol; soruda neyin istendiğini tek cümleyle yaz.\n' +
+      '2. Bana sadece ilk adımı bulduracak 1-2 yönlendirici soru sor ya da küçük bir ipucu ver (formül hatırlatması, şekilde dikkat etmem gereken ayrıntı gibi).\n' +
+      '3. Ben cevap yazana kadar dur. Takılırsam bir sonraki ipucunu ver; ben "çözümü göster" diyene kadar tam çözümü yazma.',
+  },
+  {
+    id: 'hata',
+    name: 'Hatamı bul',
+    text:
+      'Ekteki {sinav} {ders}{konu_tire} sorusunu yanlış yaptım ya da boş bıraktım.{dogru_cevap_satiri}{benim_cevabim_satiri}{not_satiri}\n' +
+      'Kendi işaretlediğim hata nedeni: {hata_nedeni}.\n\n' +
+      '1. Soruyu kısaca ve doğru şekilde çöz.\n' +
+      '2. Bu tür sorularda öğrencilerin yaptığı tipik hataları sırala; cevabıma, notuma ve hata nedenime göre büyük olasılıkla nerede yanıldığımı açıkla.\n' +
+      '3. Aynı hatayı tekrar yapmamam için 3 maddelik bir kontrol listesi ver.\n' +
+      '4. Bu soruda eksik olabilecek bilgimi 3-4 cümleyle özetle.\n\n' +
+      '{ders_kurallari}\n\n' +
+      'Türkçe yaz. En son satırda yalnızca: Cevap: X',
+  },
+  {
+    id: 'benzer',
+    name: 'Çöz + benzer soru üret',
+    text:
+      'Ekteki {sinav} {ders}{konu_tire} sorusunu adım adım Türkçe çöz ve doğru cevabı yaz.{dogru_cevap_satiri}{not_satiri}\n\n' +
+      'Ardından aynı kazanımı ölçen, ÖSYM tarzında, zorluğu benzer 3 yeni soru yaz:\n' +
+      '- Her soru 5 seçenekli (A–E) olsun; çeldiriciler öğrencilerin tipik hatalarından gelsin.\n' +
+      '- Sorular birebir kopya olmasın: sayıları, durumu ya da soru kökünü değiştir.\n' +
+      '- Şekil gerekiyorsa şekli kelimelerle net biçimde tarif et.\n\n' +
+      'Yeni soruların cevaplarını ve kısa çözümlerini en sona, "Cevap anahtarı" başlığı altında ayrı yaz.',
+  },
+  {
+    id: 'konu',
+    name: 'Konuyu anlat',
+    text:
+      'Ekteki {sinav} {ders}{konu_tire} sorusunu çözebilmem için gereken konuyu öğret.{not_satiri}\n\n' +
+      '1. Konunun özünü 5-6 maddede anlat; gerekli formül ve kuralları açıkça yaz.\n' +
+      '2. Bu sorudaki fikri kullanan 2 kısa, çözümlü örnek ver.\n' +
+      "3. ÖSYM'nin bu konuda sevdiği soru kalıplarını ve tuzakları listele.\n" +
+      '4. En sonda bu soruyu kısaca çöz.\n\n' +
+      '{ders_kurallari}\n\n' +
+      'Türkçe yaz. En son satırda yalnızca: Cevap: X',
+  },
+];
+
+/** Derse özel anlatım kuralları ({ders_kurallari}). Ders adına göre seçilir. */
+const SUBJECT_RULES = [
+  [/geometri/, 'GEOMETRİYE ÖZEL: Şekli yeniden çiz (görsel oluşturabiliyorsan çiz, yoksa metinle tarif et) ve verilen uzunluk ile açıları şekil üzerinde göster. Kullandığın teoremi adıyla yaz (Pisagor, benzerlik, Öklid, iç açılar toplamı vb.). Yardımcı çizgi çiziyorsan neden çizdiğini açıkla. Sonucu farklı bir yolla kontrol et.'],
+  [/mat/, 'MATEMATİĞE ÖZEL: İşlemleri satır satır, düzenli ve okunaklı yaz; kesirleri, üsleri, kökleri ve eşitsizlik yönlerini net göster. Fonksiyon, grafik, eşitsizlik, türev-integral ya da analitik geometri varsa grafiği çiz: görsel/grafik oluşturabiliyorsan çiz, oluşturamıyorsan değer tablosu veya basit bir metin çizimiyle göster. Pratik bir kısa yol varsa mantığını açıkladıktan sonra onu da göster. Sonucu yerine koyarak kontrol et.'],
+  [/fizik/, 'FİZİĞE ÖZEL: Verilenleri ve isteneni birimleriyle listele. Gerekirse serbest cisim diyagramı, hareket grafiği, ışın çizimi ya da devre şeması çiz (çizemiyorsan metinle tarif et). Formülü yazmadan önce hangi fizik ilkesinin kullanıldığını söyle; sonunda birim kontrolü yap ve sonucun mantıklı olup olmadığını yorumla.'],
+  [/kimya/, 'KİMYAYA ÖZEL: Tepkime denklemlerini denkleştirerek yaz; mol, kütle, hacim ve tanecik ilişkilerini tablo hâlinde göster (başlangıç / değişim / son). Gerekirse molekül yapısını, grafiği ya da deney düzeneğini çiz veya tarif et. Birimleri ve ara adımları atlama.'],
+  [/biyoloji/, 'BİYOLOJİYE ÖZEL: Konuyu kısa bir özetle destekle. Yapı ve süreçleri (hücre, organel, döngü, aşamalar, kalıtım şeması) küçük şemalarla anlat: görsel oluşturabiliyorsan basit, etiketli küçük bir çizim yap; oluşturamıyorsan ok ve kutularla metin şeması kullan. Karıştırılan kavramları karşılaştırma tablosuyla ayır ve akılda kalıcı bir ipucu ver.'],
+  [/türkçe|turkce|edebiyat/, 'TÜRKÇEYE ÖZEL: Cevabı metinden alıntıyla (ilgili cümleyi tırnak içinde) gerekçelendir. Paragraf sorularında ana düşünceyi, yardımcı düşünceleri ve anahtar kelimeleri belirt; dil bilgisi sorularında kuralı örnekle ver. Her yanlış seçeneğin metinde neden karşılığı olmadığını tek tek göster.'],
+  [/tarih|inkılap/, 'TARİHE ÖZEL: Olayları kısa bir zaman çizelgesiyle göster ve neden–sonuç ilişkisini kur. Karıştırılan dönemleri, antlaşmaları ve kavramları tabloyla ayır; akılda kalıcı bir ipucu ver.'],
+  [/coğrafya|cografya/, 'COĞRAFYAYA ÖZEL: Gerekirse harita, iklim grafiği ya da şemayı çiz veya tarif et (yer, yön, enlem, mevsim). Neden–sonuç zincirini kur ve karıştırılan kavramları tabloyla ayır.'],
+  [/felsefe|mantık|mantik|psikoloji|sosyoloji|din/, 'BU DERSE ÖZEL: Kavramları kısa tanımlarıyla ver; filozof / akım ile görüş eşleştirmesini tabloyla yap. Öncül ile sonuç arasındaki bağı açıkça göster ve çeldiricilerin hangi kavramla karıştırıldığını belirt.'],
+  [/ingilizce|yabancı|yabanci|almanca|ingilizce/, 'YABANCI DİLE ÖZEL: Soruyu ve seçenekleri Türkçeye çevir. Kullanılan dil bilgisi kuralını ya da bağlam ipucunu açıkla, bilinmeyen kelimeleri anlamlarıyla listele. Çeldiricilerin neden yanlış olduğunu tek tek göster.'],
+];
+function subjectRules(subjectName) {
+  const n = (subjectName || '').toLocaleLowerCase('tr');
+  return SUBJECT_RULES.find(([re]) => re.test(n))?.[1] ?? 'BU DERSE ÖZEL: Gerekirse şema, tablo ya da çizimle anlatımını destekle (görsel oluşturabiliyorsan çiz, yoksa metinle göster).';
+}
 const SETTINGS_DEFAULTS = {
   geminiKey: '',
   geminiModel: 'gemini-flash-latest',
   supabaseUrl: '',
   supabaseAnonKey: '',
   prompts: DEFAULT_PROMPTS,
-  defaultPromptId: 'coz',
+  defaultPromptId: 'ders',
   copyPromptOnShare: true,
   theme: 'auto',
-  promptsVersion: 2,
+  promptsVersion: 3,
 };
 const SETTINGS_KEY = 'makonu-settings';
 let S = loadSettings();
@@ -779,16 +912,14 @@ function loadSettings() {
 }
 /** Eski varsayılan istemleri (değiştirilmemişse) yenileriyle değiştirir, yeni istemleri ekler. Kendi yazdıkların kalır. */
 function migratePrompts(st) {
-  if ((st.promptsVersion ?? 1) >= 2) return st;
-  const unchanged = (p) => OLD_PROMPTS_V1.some((o) => o.id === p.id && o.text === p.text);
-  const list = st.prompts ?? [];
-  let prompts;
-  if (list.length && list.every(unchanged)) prompts = DEFAULT_PROMPTS;
-  else {
-    prompts = list.map((p) => (unchanged(p) ? DEFAULT_PROMPTS.find((d) => d.id === p.id) ?? p : p));
-    for (const d of DEFAULT_PROMPTS) if (!prompts.some((p) => p.id === d.id)) prompts.push(d);
-  }
-  return { ...st, prompts, promptsVersion: 2 };
+  if ((st.promptsVersion ?? 1) >= 3) return st;
+  const olds = [...OLD_PROMPTS_V1, ...OLD_PROMPTS_V2];
+  const unchanged = (p) => olds.some((o) => o.id === p.id && o.text === p.text);
+  let prompts = (st.prompts ?? []).map((p) => (unchanged(p) ? DEFAULT_PROMPTS.find((d) => d.id === p.id) ?? p : p));
+  const missing = DEFAULT_PROMPTS.filter((d) => !prompts.some((p) => p.id === d.id));
+  prompts = [...missing.filter((d) => d.id === 'ders'), ...prompts, ...missing.filter((d) => d.id !== 'ders')];
+  const defaultPromptId = st.defaultPromptId === 'coz' || !prompts.some((p) => p.id === st.defaultPromptId) ? 'ders' : st.defaultPromptId;
+  return { ...st, prompts, defaultPromptId, promptsVersion: 3 };
 }
 function updateSettings(patch) {
   S = { ...S, ...patch };
@@ -1767,11 +1898,11 @@ function toggleChips(items, value, onChange, label) {
   return wrap;
 }
 /** Optik form baloncukları A–E (tek seçim, tekrar dokununca kalkar). */
-function answerBubbles(value, onChange) {
-  const wrap = h('div.bubbles', { role: 'group', 'aria-label': 'Doğru cevap' });
+function answerBubbles(value, onChange, label = 'Doğru cevap') {
+  const wrap = h('div.bubbles', { role: 'group', 'aria-label': label });
   const draw = () =>
     fill(wrap, LETTERS.map((L) =>
-      h('button.bub' + (value === L ? '.on' : ''), { type: 'button', 'aria-pressed': String(value === L), 'aria-label': `Doğru cevap ${L}`, onClick: () => {
+      h('button.bub' + (value === L ? '.on' : ''), { type: 'button', 'aria-pressed': String(value === L), 'aria-label': `${label} ${L}`, onClick: () => {
         value = value === L ? '' : L;
         draw();
         onChange(value);
@@ -1850,6 +1981,7 @@ function questionForm(value, onChange, { subjects, questions }) {
       h('div.field', h('span', 'Sınav'), toggleChips(EXAMS, value.exam ?? '', (v) => set({ exam: v }), 'Sınav')),
       h('div.field', h('span', 'Kaynak türü'), toggleChips(KINDS, value.kind ?? '', (v) => set({ kind: v }), 'Kaynak türü'))),
     h('div.field', h('span', 'Doğru cevap (tekrarda şıkla çözersin)'), answerBubbles(value.answer ?? '', (v) => set({ answer: v }))),
+    h('div.field', h('span', 'Benim cevabım (boş bıraktıysan seçme)'), answerBubbles(value.myAnswer ?? '', (v) => set({ myAnswer: v }), 'Benim cevabım')),
     h('div.field', h('span', 'Neden yapamadın?'), reasonChips),
     h('div.field-row',
       h('div.field', h('span', 'Zorluk'), stars(value.difficulty, (d) => set({ difficulty: d }))),
@@ -1883,6 +2015,13 @@ function buildPrompt(tpl, q, subjectName) {
     '{kaynak}': kaynak,
     '{dogru_cevap_satiri}': q.answer ? `\nKitaptaki doğru cevap: ${q.answer}. Çözümünü buna göre kontrol et; farklı bir sonuca varırsan nedenini açıkla.` : '',
     '{dogru_cevap}': q.answer || 'bilinmiyor',
+    '{benim_cevabim_satiri}': q.myAnswer
+      ? `\nBenim işaretlediğim cevap: ${q.myAnswer}` + (q.answer && q.answer !== q.myAnswer ? ` (yanlış). O şıkka neden gitmiş olabileceğimi açıkla.` : '.')
+      : '',
+    '{benim_cevabim}': q.myAnswer || 'boş bıraktım',
+    '{hata_nedeni_satiri}': reasons.length ? `\nHata nedenim: ${reasons.join(', ').toLocaleLowerCase('tr')}` : '',
+    '{konu_bilgi}': konu ? ` · Konu: ${konu}` : '',
+    '{ders_kurallari}': subjectRules(subjectName),
     '{hata_nedeni}': reasons.length ? reasons.join(', ').toLocaleLowerCase('tr') : 'belirtmedim',
     '{not_satiri}': not ? `\nNotum: ${not}` : '',
     '{not}': not,
@@ -1917,6 +2056,25 @@ async function shareQuestionToAi(image, prompt, copyFirst) {
   // Paylaşımı desteklemeyen yerlerde (bilgisayar): görseli indir, istem panoda.
   downloadBlob(file, file.name);
   return 'downloaded';
+}
+
+/**
+ * "Yapay zekâya sor": istemi hazırlar, panoya kopyalar ve fotoğrafla birlikte paylaş menüsünü açar.
+ * Uygulama (Gemini / Claude / ChatGPT) metni kendisi almazsa kutuya yapıştırmak yeter.
+ */
+async function askAi(q, subjectName, tplId = S.defaultPromptId) {
+  const tpl = S.prompts.find((p) => p.id === tplId) ?? S.prompts[0];
+  const img = await getImageBlob(q.imageId);
+  if (!img) return toast('Fotoğraf bu cihazda yok, önce eşitle');
+  const text = buildPrompt(tpl, q, subjectName);
+  try {
+    const r = await shareQuestionToAi(img, text, true);
+    if (r === 'downloaded') toast('Fotoğraf indirildi, istem panoya kopyalandı');
+    else if (r === 'shared') toast('İstem panoda: metin kutusu boşsa uzun basıp Yapıştır');
+    else if (r === 'cancelled') toast('İstem panoya kopyalandı');
+  } catch (e) {
+    toast('Paylaşılamadı: ' + e.message + '. İstem panoda.');
+  }
 }
 
 /* Gemini API ücretsiz katmanı: anahtar Google AI Studio'dan alınır; faturalandırma açılmadıkça ücret çıkmaz. */
@@ -1996,13 +2154,7 @@ function aiPanel(q, subjectName) {
     busy = 'share';
     draw();
     try {
-      const img = await getImageBlob(q.imageId);
-      if (!img) return toast('Fotoğraf bu cihazda yok, önce eşitle');
-      const r = await shareQuestionToAi(img, prompt(), S.copyPromptOnShare);
-      if (r === 'downloaded') toast('Fotoğraf indirildi, istem panoya kopyalandı');
-      else if (r === 'shared' && S.copyPromptOnShare) toast('İstem panoda — metin gelmezse yapıştır');
-    } catch (e) {
-      toast('Paylaşılamadı: ' + e.message);
+      await askAi(q, subjectName, tpl()?.id);
     } finally {
       busy = null;
       draw();
@@ -2028,21 +2180,25 @@ function aiPanel(q, subjectName) {
 
   function draw() {
     fill(el, 
-      h('h2', 'Yapay zekâ ile çöz'),
+      h('h2', 'Yapay zekâya sor'),
+      h('button.btn.primary.block.big.ai-main', { disabled: !!busy, onClick: share },
+        h('span.bl', icon('share', 20), busy === 'share' ? 'Hazırlanıyor…' : 'Yapay zekâya sor'),
+        h('small', 'Fotoğraf + istem hazır, Gemini / Claude / ChatGPT seç ve gönder')),
       S.prompts.length > 1 &&
         h('div.chips', S.prompts.map((p) => h('button.chip' + (p.id === tpl()?.id ? '.on' : ''), { onClick: () => {
           tplId = p.id;
           draw();
         } }, p.name))),
-      h('div.ai-buttons',
-        h('button.btn.primary', { disabled: !!busy, onClick: share },
-          h('span.bl', icon('share', 18), busy === 'share' ? 'Hazırlanıyor…' : 'Yapay zekâya sor'), h('small', 'Claude · ChatGPT · Gemini uygulaması')),
-        h('button.btn', { disabled: !!busy, onClick: solve },
-          h('span.bl', icon('spark', 18), busy === 'ai' ? 'Çözülüyor…' : q.aiSolution ? 'Yeniden çöz' : 'Uygulamada çöz'), h('small', 'Gemini ücretsiz API'))),
-      h('button.link.small', { onClick: () => {
-        showPrompt = !showPrompt;
-        draw();
-      } }, showPrompt ? 'İstemi gizle' : 'Gönderilecek istemi gör'),
+      h('p.muted.small', 'İstem otomatik olarak panoya da kopyalanır. Açılan uygulamada metin kutusu boşsa uzun basıp Yapıştır de.'),
+      h('div.add-row.compact',
+        h('button.btn.small', { onClick: () => copyText(prompt()).then((ok) => toast(ok ? 'İstem kopyalandı' : 'Kopyalanamadı')) }, 'Sadece istemi kopyala'),
+        h('button.btn.small', { onClick: () => {
+          showPrompt = !showPrompt;
+          draw();
+        } }, showPrompt ? 'İstemi gizle' : 'İstemi gör'),
+        S.geminiKey
+          ? h('button.btn.small', { disabled: !!busy, onClick: solve }, icon('spark', 16), busy === 'ai' ? 'Çözülüyor…' : q.aiSolution ? 'Uygulamada yeniden çöz' : 'Uygulamada çöz')
+          : null),
       showPrompt &&
         h('div.prompt-box', h('pre', prompt()), h('button.btn.small', { onClick: () => copyText(prompt()).then(() => toast('İstem kopyalandı')) }, 'Kopyala')),
       err &&
@@ -2940,7 +3096,7 @@ async function pageDetail(main, [id]) {
   const saveSolNote = debounce((v) => updateQuestion(q.id, { solutionNote: v }), 600);
 
   // Bilgiler (değiştikçe kısa gecikmeyle kaydedilir)
-  const form = { subjectId: q.subjectId, topic: q.topic, source: q.source, tags: [...q.tags], note: q.note, difficulty: q.difficulty, exam: q.exam ?? '', kind: q.kind ?? '', answer: q.answer ?? '' };
+  const form = { subjectId: q.subjectId, topic: q.topic, source: q.source, tags: [...q.tags], note: q.note, difficulty: q.difficulty, exam: q.exam ?? '', kind: q.kind ?? '', answer: q.answer ?? '', myAnswer: q.myAnswer ?? '' };
   const saveForm = debounce(() => updateQuestion(q.id, { ...form, topic: form.topic.trim(), source: form.source.trim(), tags: [...form.tags] }), 600);
   const facts = h('div.facts');
   const drawFacts = () =>
@@ -2994,9 +3150,9 @@ function initialForm() {
   // Aynı kitaptan art arda soru eklerken ders/konu/kaynak hatırlansın
   try {
     const last = JSON.parse(localStorage.getItem(LAST_FORM_KEY) ?? '{}');
-    return { subjectId: last.subjectId ?? '', topic: last.topic ?? '', source: last.source ?? '', exam: last.exam ?? '', kind: last.kind ?? '', answer: '', tags: [], note: '', difficulty: 2 };
+    return { subjectId: last.subjectId ?? '', topic: last.topic ?? '', source: last.source ?? '', exam: last.exam ?? '', kind: last.kind ?? '', answer: '', myAnswer: '', tags: [], note: '', difficulty: 2 };
   } catch {
-    return { subjectId: '', topic: '', source: '', exam: '', kind: '', answer: '', tags: [], note: '', difficulty: 2 };
+    return { subjectId: '', topic: '', source: '', exam: '', kind: '', answer: '', myAnswer: '', tags: [], note: '', difficulty: 2 };
   }
 }
 
@@ -3115,7 +3271,7 @@ async function pageCapture(main, _p, query) {
         lastPhoto = photo;
         buzz();
         toast('Soru kaydedildi');
-        form = { ...form, note: '', tags: [], answer: '' };
+        form = { ...form, note: '', tags: [], answer: '', myAnswer: '' };
         questions = await allQuestions();
         next();
       } catch (e) {
@@ -3306,7 +3462,12 @@ async function reviewSession(root, alive) {
           q.solutionNote && h('p.pre', q.solutionNote),
           q.aiSolution && markdown(q.aiSolution),
           !hasSolution && h('p.muted', 'Bu soruya henüz çözüm eklemedin.'),
-          h('a.link.small', { href: `#/soru/${q.id}` }, 'Soruyu aç (çözüm ekle, yapay zekâya sor)')),
+          h('button.btn.primary.block', { onClick: (e) => {
+            const btn = e.currentTarget;
+            btn.disabled = true;
+            askAi(q, subj?.name ?? '').finally(() => (btn.disabled = false));
+          } }, icon('share', 18), 'Yapay zekâya sor'),
+          h('a.link.small', { href: `#/soru/${q.id}` }, 'Soruyu aç (çözüm ekle, başka istem seç)')),
       );
     };
     solutionBox.append(h('button.btn.block', { onClick: reveal }, hasSolution ? [icon('bulb', 18), 'Çözümü göster'] : 'Çözüm eklenmemiş — kontrol et'));
@@ -3314,7 +3475,7 @@ async function reviewSession(root, alive) {
     /** Cevabı kaydeder (takvim, sayaçlar, geri alma kaydı); ekranı ilerletmez. Gösterilecek mesajı döndürür. */
     const record = async (known) => {
       buzz(known ? 10 : 28);
-      const prev = { box: q.box, nextReviewAt: q.nextReviewAt, status: q.status, reviewCount: q.reviewCount, wrongCount: q.wrongCount, lastReviewedAt: q.lastReviewedAt, zone: q.zone };
+      const prev = { box: q.box, nextReviewAt: q.nextReviewAt, status: q.status, reviewCount: q.reviewCount, wrongCount: q.wrongCount, lastReviewedAt: q.lastReviewedAt, zone: q.zone, myAnswer: q.myAnswer };
       let msg = null;
       if (s.mode === 'due') {
         const now = Date.now();
@@ -3363,6 +3524,12 @@ async function reviewSession(root, alive) {
       verdict.className = 'verdict ' + (ok ? 'ok' : 'bad');
       fill(verdict, icon(ok ? 'check' : 'x', 18, { stroke: 2.6 }), ok ? 'Doğru' : `Yanlış, doğru cevap ${q.answer}`);
       const msg = await record(ok);
+      if (!ok) {
+        // Son işaretlediğin yanlış şık "benim cevabım" olur (yapay zekâya bununla gider)
+        await db.questions.update(q.id, { myAnswer: L, updatedAt: Date.now(), dirty: 1 });
+        q.myAnswer = L;
+        notify();
+      }
       if (ok) setTimeout(() => advance(msg), 750);
       else {
         reveal();
@@ -3619,7 +3786,7 @@ async function pageSettings(main, _p, query) {
     fill(promptsSec, 
       h('h2', 'Yapay zekâ istemleri'),
       h('p.muted.small', '“Yapay zekâya sor” dediğinde fotoğrafla birlikte gönderilen metin. Kullanabileceğin alanlar: ',
-        ['{ders}', '{konu}', '{konu_tire}', '{sinav}', '{kaynak}', '{kaynak_satiri}', '{dogru_cevap}', '{dogru_cevap_satiri}', '{hata_nedeni}', '{not}', '{not_satiri}'].map((c) => [h('code', c), ' '])),
+        ['{ders}', '{konu}', '{sinav}', '{kaynak_satiri}', '{dogru_cevap_satiri}', '{benim_cevabim_satiri}', '{hata_nedeni_satiri}', '{not_satiri}', '{ders_kurallari}'].map((c) => [h('code', c), ' '])),
       S.prompts.map((p) =>
         h('div.prompt-edit',
           h('div.list-row',
@@ -3824,7 +3991,7 @@ async function pageSettings(main, _p, query) {
         h('p.small.muted', 'Cihazda kullanılan alan: ' + fmtBytes(est.usage) + (persisted ? '. Kalıcı depolama açık.' : '. Uygulamayı ana ekrana yüklersen veriler daha güvende olur.')),
       !standalone &&
         h('p.small', h('b', 'Ana ekrana yükle: '), 'Chrome menüsü (⋮) → “Ana ekrana ekle / Uygulamayı yükle”. Yükledikten sonra ekran görüntüsünü ', h('b', 'Paylaş → Makonu'), ' ile doğrudan ekleyebilirsin.'),
-      h('p.small.muted', 'Makonu v2.2. Veriler sadece senin cihazlarında ve senin Supabase hesabında.'),
+      h('p.small.muted', 'Makonu v2.3. Veriler sadece senin cihazlarında ve senin Supabase hesabında.'),
     );
   }
 
