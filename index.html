@@ -172,7 +172,7 @@ input[type='color'] { width: 36px; height: 36px; border: 1px solid var(--line); 
 .legend i { display: inline-block; width: 12px; height: 6px; border-radius: 3px; background: var(--text); }
 .legend i.lg-p { background: color-mix(in srgb, var(--text) 30%, var(--bg)); margin-left: 6px; }
 .meters { display: flex; flex-direction: column; }
-.meter { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: 'n f' 'b b'; gap: 6px 10px; padding: 10px 0; border-bottom: 1px solid var(--line); color: var(--text); }
+.meter { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: 'n f' 'b b' 'z z'; gap: 6px 10px; padding: 10px 0; border-bottom: 1px solid var(--line); color: var(--text); }
 .meter:last-child { border-bottom: 0; }
 .m-name { grid-area: n; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .m-fig { grid-area: f; font-size: 0.85rem; white-space: nowrap; }
@@ -244,6 +244,28 @@ input[type='color'] { width: 36px; height: 36px; border: 1px solid var(--line); 
 .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(155px, 1fr)); gap: 10px; }
 .qcard { position: relative; display: flex; flex-direction: column; text-align: left; padding: 0; background: var(--card); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; cursor: pointer; color: var(--text); }
 .qcard.selected { outline: 2px solid var(--text); outline-offset: 1px; }
+.qcard[style*='--z'] { border-left: 4px solid var(--z); }
+/* Klasörler: ders → Mavi / Sarı / Kırmızı → sorular */
+.folders { display: flex; flex-direction: column; gap: 8px; }
+.folder { position: relative; overflow: hidden; display: flex; align-items: center; gap: 12px; padding: 13px 12px 13px 17px; background: var(--card); border: 1px solid var(--line); border-radius: 10px; color: var(--text); text-align: left; }
+.folder::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 5px; background: var(--c, var(--text)); }
+.folder > .i:first-child { color: var(--c, var(--text)); }
+.f-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.f-name { font-weight: 700; }
+.f-sub { font-size: 0.78rem; color: var(--muted); }
+.f-count { font-family: var(--display); font-weight: 700; font-size: 1.15rem; }
+.folder > .i:last-child { color: var(--muted); }
+.folder.plain::before { display: none; }
+.folder.plain { padding-left: 12px; }
+.zdots { display: inline-flex; gap: 9px; font-size: 0.74rem; color: var(--muted); align-items: center; font-variant-numeric: tabular-nums; }
+.zdots span { display: inline-flex; align-items: center; gap: 4px; }
+.zdots i { width: 8px; height: 8px; border-radius: 50%; background: var(--zc); }
+.m-z { grid-area: z; justify-self: end; }
+.zone-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.sheet-list { display: flex; flex-direction: column; gap: 8px; }
+.sheet-opt { display: flex; align-items: center; gap: 12px; padding: 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--raised); color: var(--text); text-align: left; cursor: pointer; font-size: 0.95rem; }
+.sheet-opt small { display: block; color: var(--muted); font-size: 0.78rem; }
+.sheet-opt .dot { width: 14px; height: 14px; }
 .thumb { aspect-ratio: 4 / 3; background: #fff; display: flex; align-items: center; justify-content: center; overflow: hidden; border-bottom: 1px solid var(--line); color: #9a9a9a; }
 .thumb img { width: 100%; height: 100%; object-fit: cover; object-position: top; }
 .qcard-info { padding: 8px 10px; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
@@ -558,6 +580,8 @@ const ICONS = {
   star: 'M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z',
   crop: 'M6 2v14a2 2 0 0 0 2 2h14M2 6h14a2 2 0 0 1 2 2v14',
   undo: 'M9 14 4 9l5-5M4 9h11a5 5 0 0 1 0 10h-3',
+  folder: 'M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z',
+  next: 'M9 5l7 7-7 7',
 };
 function icon(name, size = 20, opts = {}) {
   const s = document.createElementNS(SVGNS, 'svg');
@@ -1317,6 +1341,32 @@ function ask({ title, body, confirm, cancel = 'Vazgeç', danger }) {
   });
 }
 
+/** Alttan açılan seçim paneli: seçilen değeri döndürür (vazgeçilirse null). */
+function choose({ title, options }) {
+  return new Promise((resolve) => {
+    let closed = false;
+    let dismiss;
+    const close = async (v, viaBack) => {
+      if (closed) return;
+      closed = true;
+      wrap.remove();
+      if (!viaBack) await dismiss();
+      resolve(v);
+    };
+    const wrap = h(
+      'div.sheet-wrap',
+      h('div.scrim', { onClick: () => close(null) }),
+      h('div.sheet', { role: 'dialog', 'aria-modal': 'true', 'aria-label': title },
+        h('h2', title),
+        h('div.sheet-list', options.map(([v, label, color, sub]) =>
+          h('button.sheet-opt', { onClick: () => close(v) }, color && h('span.dot', { style: { background: color } }), h('span', h('b', label), sub && h('small', sub))))),
+        h('button.btn', { onClick: () => close(null) }, 'Vazgeç')),
+    );
+    layer.append(wrap);
+    dismiss = backClosable(() => close(null, true));
+  });
+}
+
 /** Tam ekran, iki parmakla yakınlaştırılabilen görüntüleyici. */
 function openViewer(src) {
   let t = { x: 0, y: 0, s: 1 };
@@ -1539,6 +1589,27 @@ const EXAMS = [['TYT', 'TYT'], ['AYT', 'AYT']];
 const KINDS = [['banka', 'Soru bankası'], ['deneme', 'Deneme']];
 const kindLabel = (k) => KINDS.find(([id]) => id === k)?.[1] ?? '';
 const LETTERS = ['A', 'B', 'C', 'D', 'E'];
+/**
+ * Renkli alanlar: soru eklenince Mavi; normal tekrarda bilinemedikçe Sarı, sonra Kırmızı.
+ * Renk kendiliğinden geri düşmez; istediğin zaman elle taşırsın (q.zone = 0/1/2).
+ * Alanı hiç ayarlanmamış eski sorular, kaç kez bilinemediklerine göre yerleşir.
+ */
+const ZONES = [
+  { id: 'mavi', name: 'Mavi', color: '#2563eb', desc: 'İlk kez yapamadıkların' },
+  { id: 'sari', name: 'Sarı', color: '#eab308', desc: 'Tekrarda 1 kez bilemediklerin' },
+  { id: 'kirmizi', name: 'Kırmızı', color: '#dc2626', desc: 'Tekrarda 2 ve daha çok kez bilemediklerin' },
+];
+const zoneOf = (q) => q.zone ?? (q.wrongCount >= 2 ? 2 : q.wrongCount === 1 ? 1 : 0);
+/** Açık soruların alanlara göre sayısı: [mavi, sarı, kırmızı] */
+function zoneCounts(questions) {
+  const z = [0, 0, 0];
+  for (const q of questions) if (!q.deleted && q.status === 'open') z[zoneOf(q)]++;
+  return z;
+}
+function zoneDots(z) {
+  return h('span.zdots', { 'aria-label': ZONES.map((x, i) => `${z[i]} ${x.name.toLocaleLowerCase('tr')}`).join(', ') },
+    ZONES.map((x, i) => h('span', h('i', { style: { '--zc': x.color } }), z[i])));
+}
 const TR_DAYS = ['Paz', 'Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt'];
 const trCompare = (a, b) => a.localeCompare(b, 'tr');
 
@@ -2351,8 +2422,11 @@ async function pageHome(main) {
     const weekAgo = Date.now() - 7 * DAY;
     const by = new Map();
     for (const q of all) {
-      const c = by.get(q.subjectId) ?? { open: 0, solved: 0 };
-      q.status === 'open' ? c.open++ : c.solved++;
+      const c = by.get(q.subjectId) ?? { open: 0, solved: 0, z: [0, 0, 0] };
+      if (q.status === 'open') {
+        c.open++;
+        c.z[zoneOf(q)]++;
+      } else c.solved++;
       by.set(q.subjectId, c);
     }
     const open = all.filter((q) => q.status === 'open').length;
@@ -2396,7 +2470,8 @@ async function pageHome(main) {
                 h('span.m-fig', h('b', c.open), ' açık ', h('span.muted', `/ ${total}`)),
                 h('span.sbar', { 'aria-hidden': 'true' },
                   c.solved > 0 && h('i.d', { style: { flexGrow: c.solved } }),
-                  c.open > 0 && h('i.p', { style: { flexGrow: c.open } })));
+                  c.open > 0 && h('i.p', { style: { flexGrow: c.open } })),
+                c.open > 0 && h('span.m-z', zoneDots(c.z)));
             })),
           unused.length > 0 && h('p.muted.small', 'Henüz soru eklenmeyen: ' + unused.map((s) => s.name).join(', '))),
         topics.length > 0 &&
@@ -2437,6 +2512,9 @@ async function pageList(main, _p, query) {
   let search = query.get('ara') ?? '';
   let exam = query.get('sinav') ?? '';
   let kind = query.get('tur') ?? '';
+  const zq = ZONES.findIndex((z) => z.id === query.get('alan'));
+  let zone = zq >= 0 ? zq : '';
+  const allMode = query.has('tumu') || query.has('durum') || query.has('sira');
   let limit = 60;
   let selecting = false;
   let selected = new Set();
@@ -2452,7 +2530,15 @@ async function pageList(main, _p, query) {
     if (search.trim()) p.set('ara', search.trim());
     if (exam) p.set('sinav', exam);
     if (kind) p.set('tur', kind);
+    if (zone !== '') p.set('alan', ZONES[zone].id);
+    if (allMode && !subjectId && zone === '') p.set('tumu', '1');
     replaceHash('#/sorular' + (p.toString() ? '?' + p : ''));
+  };
+  /** Klasör görünümü mü (ders listesi / dersin renk klasörleri), yoksa soru ızgarası mı? */
+  const folderMode = () => {
+    if (allMode || search.trim() || topic || exam || kind) return null;
+    if (!subjectId) return zone === '' ? 'subjects' : null;
+    return zone === '' ? 'zones' : null;
   };
 
   const selBtn = h('button.btn.small', { onClick: () => {
@@ -2461,17 +2547,76 @@ async function pageList(main, _p, query) {
     selBtn.textContent = selecting ? 'Bitti' : 'Seç';
     drawResults();
   } }, 'Seç');
+  const topSlot = h('div');
   const searchInput = h('input', { type: 'search', placeholder: 'Konu, kaynak, not, etiket ara…', value: search, 'aria-label': 'Ara',
     onInput: debounce((e) => {
       search = e.target.value;
       limit = 60;
       saveUrl();
-      drawResults();
+      draw();
     }, 250) });
   const filters = h('div', { style: { display: 'flex', flexDirection: 'column', gap: '10px' } });
   const results = h('div', { style: { display: 'flex', flexDirection: 'column', gap: '10px' } });
   const selectBar = h('div.select-bar', { hidden: true });
-  main.append(h('div.page', topbar('Sorular', { right: selBtn }), h('label.search', icon('search', 18), searchInput), filters, results), selectBar);
+  const body = h('div', { style: { display: 'flex', flexDirection: 'column', gap: '10px' } });
+  main.append(h('div.page', topSlot, h('label.search', icon('search', 18), searchInput), body), selectBar);
+
+  function draw() {
+    const mode = folderMode();
+    const subj = subjects.find((x) => x.id === subjectId);
+    const title = subj ? (zone !== '' ? `${subj.name} · ${ZONES[zone].name}` : subj.name) : zone !== '' ? ZONES[zone].name : 'Sorular';
+    fill(topSlot, topbar(title, { back: subjectId || zone !== '' || allMode ? '/sorular' : false, right: mode ? null : selBtn }));
+    if (mode === 'subjects') {
+      selecting = false;
+      selectBar.hidden = true;
+      return drawSubjectFolders();
+    }
+    if (mode === 'zones') {
+      selecting = false;
+      selectBar.hidden = true;
+      return drawZoneFolders(subj);
+    }
+    fill(body, filters, results);
+    drawFilters();
+    drawResults();
+  }
+  const folder = (href, { color, iconName = 'folder', name, sub, count }) =>
+    h('a.folder' + (color ? '' : '.plain'), { href, style: color ? { '--c': color } : null }, icon(iconName, 24), h('span.f-main', h('span.f-name', name), sub), count != null && h('span.f-count', count), icon('next', 18));
+
+  /** 1. seviye: dersler */
+  function drawSubjectFolders() {
+    const used = subjects.filter((s) => all.some((q) => q.subjectId === s.id));
+    if (!all.length) {
+      return fill(body, h('div.empty', icon('image', 40, { stroke: 1.4 }), h('b', 'Henüz soru eklemedin'), h('p', 'Yapamadığın sorunun fotoğrafını çek; buraya eklenir.'),
+        h('a.btn.primary', { href: '#/ekle' }, icon('plus', 18), 'Soru ekle')));
+    }
+    const allZ = zoneCounts(all);
+    fill(body,
+      h('div.folders',
+        used.map((s) => {
+          const qs = all.filter((q) => q.subjectId === s.id);
+          const z = zoneCounts(qs);
+          return folder(`#/sorular?ders=${encodeURIComponent(s.id)}`, { color: s.color, name: s.name, sub: zoneDots(z), count: z[0] + z[1] + z[2] });
+        })),
+      h('div.hsec-h', h('h2', 'Tüm sorular')),
+      h('div.folders',
+        ZONES.map((zn, i) => folder(`#/sorular?alan=${zn.id}`, { color: zn.color, name: `${zn.name} alan`, sub: h('span.f-sub', 'Bütün derslerden'), count: allZ[i] })),
+        folder('#/sorular?tumu=1', { iconName: 'stack', name: 'Hepsi bir arada', sub: h('span.f-sub', 'Filtrele, ara, sırala'), count: all.length })),
+    );
+  }
+  /** 2. seviye: dersin Mavi / Sarı / Kırmızı klasörleri */
+  function drawZoneFolders(subj) {
+    const qs = all.filter((q) => q.subjectId === subjectId);
+    const z = zoneCounts(qs);
+    const solved = qs.filter((q) => q.status === 'solved').length;
+    fill(body,
+      h('div.folders',
+        ZONES.map((zn, i) => folder(`#/sorular?ders=${encodeURIComponent(subjectId)}&alan=${zn.id}`, { color: zn.color, name: zn.name, sub: h('span.f-sub', zn.desc), count: z[i] }))),
+      h('div.folders',
+        folder(`#/sorular?ders=${encodeURIComponent(subjectId)}&tumu=1`, { iconName: 'stack', name: `Tüm ${subj?.name ?? ''} soruları`, sub: h('span.f-sub', solved ? `${solved} tanesi çözüldü` : 'Filtrele, ara, sırala'), count: qs.length })),
+      h('p.muted.small', 'Bir soruyu başka renge taşımak için sorunun içinden ya da listede "Seç" ile taşıyabilirsin.'),
+    );
+  }
 
   const filtered = () => {
     const sMap = new Map(subjects.map((s) => [s.id, s]));
@@ -2482,6 +2627,7 @@ async function pageList(main, _p, query) {
         (!topic || q.topic.trim() === topic) &&
         (!exam || q.exam === exam) &&
         (!kind || q.kind === kind) &&
+        (zone === '' || zoneOf(q) === zone) &&
         (status === 'all' || q.status === status) &&
         (!needle ||
           [q.topic, q.source, q.note, q.solutionNote, q.tags.join(' '), sMap.get(q.subjectId)?.name ?? '', q.exam ?? '', kindLabel(q.kind)]
@@ -2502,13 +2648,20 @@ async function pageList(main, _p, query) {
         topic = '';
         limit = 60;
         saveUrl();
-        drawFilters();
-        drawResults();
+        draw();
       } }),
       topics.length > 0 &&
         h('div.chips.small',
           h('button.chip' + (topic ? '' : '.on'), { onClick: () => setTopic('') }, 'Tüm konular'),
           topics.map(([t, n]) => h('button.chip' + (topic === t ? '.on' : ''), { onClick: () => setTopic(t) }, t, h('span.count', n)))),
+      h('div.chips.small',
+        ZONES.map((zn, i) =>
+          h('button.chip' + (zone === i ? '.on' : ''), { 'aria-pressed': String(zone === i), onClick: () => {
+            zone = zone === i ? '' : i;
+            limit = 60;
+            saveUrl();
+            draw();
+          } }, h('span.dot', { style: { background: zn.color } }), zn.name, h('span.count', all.filter((q) => (!subjectId || q.subjectId === subjectId) && (status === 'all' || q.status === status) && zoneOf(q) === i).length)))),
       all.some((q) => q.exam || q.kind) &&
         h('div.chips.small',
           [...EXAMS, ...KINDS].map(([id, label]) => {
@@ -2551,9 +2704,15 @@ async function pageList(main, _p, query) {
   function drawResults() {
     const sMap = new Map(subjects.map((s) => [s.id, s]));
     const list = filtered();
-    const hasFilter = subjectId || topic || search.trim() || exam || kind;
+    const hasFilter = subjectId || topic || search.trim() || exam || kind || zone !== '';
+    const openInList = list.filter((q) => q.status === 'open');
     fill(results, 
-      h('p.muted.small', `${list.length} soru`),
+      h('div.toolbar', h('p.muted.small.grow', `${list.length} soru`),
+        zone !== '' && openInList.length > 0 &&
+          h('button.btn.small.primary', { onClick: () => {
+            const sMap2 = new Map(subjects.map((x) => [x.id, x.color]));
+            startSession(openInList.map((q) => q.id), 'practice', [...new Set(openInList.map((q) => sMap2.get(q.subjectId)).filter(Boolean))]);
+          } }, icon('play', 14, { solid: true }), `Bu klasörü çalış (${openInList.length})`)),
       list.length === 0
         ? h('div.empty',
             icon(hasFilter ? 'search' : 'image', 40, { stroke: 1.4 }),
@@ -2562,10 +2721,10 @@ async function pageList(main, _p, query) {
             hasFilter
               ? h('button.btn', { onClick: () => {
                   subjectId = topic = search = exam = kind = '';
+                  zone = '';
                   searchInput.value = '';
                   saveUrl();
-                  drawFilters();
-                  drawResults();
+                  draw();
                 } }, 'Filtreleri temizle')
               : h('a.btn.primary', { href: '#/ekle' }, icon('plus', 18), 'Soru ekle'))
         : h('div.grid', list.slice(0, limit).map((q) => {
@@ -2573,6 +2732,8 @@ async function pageList(main, _p, query) {
             const isSel = selected.has(q.id);
             return h('a.qcard' + (isSel ? '.selected' : ''), {
               href: `#/soru/${q.id}`,
+              style: { '--z': ZONES[zoneOf(q)].color },
+              title: ZONES[zoneOf(q)].name + ' alan',
               onClick: (e) => {
                 if (!selecting) return;
                 e.preventDefault();
@@ -2613,10 +2774,22 @@ async function pageList(main, _p, query) {
           selBtn.textContent = 'Seç';
           drawResults();
         } }, 'Sil'),
+        h('button.btn.small', { disabled: !selected.size, onClick: async () => {
+          const n = selected.size;
+          const z = await choose({ title: `${n} soruyu taşı`, options: ZONES.map((zn, i) => [i, zn.name, zn.color, zn.desc]) });
+          if (z == null) return;
+          for (const id of selected) await db.questions.update(id, { zone: z, updatedAt: Date.now(), dirty: 1 });
+          notify();
+          toast(`${n} soru ${ZONES[z].name.toLocaleLowerCase('tr')} alana taşındı`);
+          selected = new Set();
+          selecting = false;
+          selBtn.textContent = 'Seç';
+          drawResults();
+        } }, 'Taşı'),
         h('button.btn.small.primary', { disabled: !selected.size, onClick: () => {
           pdfPreset = [...selected];
           go('/pdf?secili=1');
-        } }, 'PDF yap'),
+        } }, 'PDF'),
       );
     }
   }
@@ -2624,8 +2797,7 @@ async function pageList(main, _p, query) {
   async function load() {
     [all, subjects] = await Promise.all([allQuestions(), allSubjects()]);
     if (!alive()) return;
-    drawFilters();
-    drawResults();
+    draw();
   }
   await load();
   onData(load);
@@ -2723,8 +2895,17 @@ async function pageDetail(main, [id]) {
       toast('Tekrar listesine eklendi: yarın sorulacak');
     }
   };
+  const setZone = async (i) => {
+    if (zoneOf(q) === i) return;
+    buzz();
+    await updateQuestion(q.id, { zone: i });
+    toast(`${ZONES[i].name} alana taşındı`);
+  };
   const drawStatus = () =>
     fill(statusBox, 
+      h('div.zone-row', h('span.small.muted', 'Alan'),
+        h('div.chips.small', { role: 'group', 'aria-label': 'Alan' }, ZONES.map((zn, i) =>
+          h('button.chip' + (zoneOf(q) === i ? '.on' : ''), { 'aria-pressed': String(zoneOf(q) === i), onClick: () => setZone(i) }, h('span.dot', { style: { background: zn.color } }), zn.name)))),
       h('div.segmented', { role: 'group', 'aria-label': 'Durum' },
         h('button' + (q.status === 'open' ? '.on' : ''), { 'aria-pressed': String(q.status === 'open'), onClick: () => setStatus2('open') }, 'Yapamadım'),
         h('button' + (q.status === 'solved' ? '.on' : ''), { 'aria-pressed': String(q.status === 'solved'), onClick: () => setStatus2('solved') }, icon('check', 16, { stroke: 2.4 }), 'Çözdüm')),
@@ -3133,7 +3314,7 @@ async function reviewSession(root, alive) {
     /** Cevabı kaydeder (takvim, sayaçlar, geri alma kaydı); ekranı ilerletmez. Gösterilecek mesajı döndürür. */
     const record = async (known) => {
       buzz(known ? 10 : 28);
-      const prev = { box: q.box, nextReviewAt: q.nextReviewAt, status: q.status, reviewCount: q.reviewCount, wrongCount: q.wrongCount, lastReviewedAt: q.lastReviewedAt };
+      const prev = { box: q.box, nextReviewAt: q.nextReviewAt, status: q.status, reviewCount: q.reviewCount, wrongCount: q.wrongCount, lastReviewedAt: q.lastReviewedAt, zone: q.zone };
       let msg = null;
       if (s.mode === 'due') {
         const now = Date.now();
@@ -3142,8 +3323,9 @@ async function reviewSession(root, alive) {
           await updateQuestion(q.id, { box: r.box, nextReviewAt: r.nextReviewAt, status: r.solved ? 'solved' : 'open', reviewCount: q.reviewCount + 1, lastReviewedAt: now });
           msg = r.solved ? 'Son aşamayı da bildin: çözüldü' : `Bildin, ${describeNext(r.nextReviewAt)} tekrar gelecek`;
         } else {
-          await updateQuestion(q.id, { ...onUnknown(now), reviewCount: q.reviewCount + 1, wrongCount: q.wrongCount + 1, lastReviewedAt: now });
-          msg = 'Yarın yeniden sorulacak';
+          const z = Math.min(2, zoneOf(q) + 1);
+          await updateQuestion(q.id, { ...onUnknown(now), reviewCount: q.reviewCount + 1, wrongCount: q.wrongCount + 1, lastReviewedAt: now, zone: z });
+          msg = z > zoneOf(q) ? `Yarın yeniden sorulacak, ${ZONES[z].name.toLocaleLowerCase('tr')} alana geçti` : 'Yarın yeniden sorulacak';
         }
       }
       s.history.push({ id: q.id, prev, known, mode: s.mode });
@@ -3201,7 +3383,8 @@ async function reviewSession(root, alive) {
         h('div', { style: { width: `${(s.idx / s.ids.length) * 100}%` } })),
       s.mode === 'practice' && h('p.practice-note', 'Serbest çalışma: cevapların tekrar takvimini değiştirmez.'),
       h('p.review-meta', dot(subj?.color), subj?.name ?? '', q.topic && h('span', '· ' + q.topic), q.source && h('span.muted', '· ' + q.source),
-        q.exam && h('span.tag.ex', q.exam), q.kind && h('span.tag', kindLabel(q.kind))),
+        q.exam && h('span.tag.ex', q.exam), q.kind && h('span.tag', kindLabel(q.kind)),
+        h('span.tag', { style: { color: ZONES[zoneOf(q)].color, borderColor: ZONES[zoneOf(q)].color } }, ZONES[zoneOf(q)].name)),
       url ? h('img.question-img', { src: url, alt: 'Soru', onClick: () => openViewer(url) }) : h('div.question-img.placeholder', 'Fotoğraf bu cihazda yok'),
       q.note && h('p.muted.small', 'Notun: ' + q.note),
       solutionBox,
@@ -3641,7 +3824,7 @@ async function pageSettings(main, _p, query) {
         h('p.small.muted', 'Cihazda kullanılan alan: ' + fmtBytes(est.usage) + (persisted ? '. Kalıcı depolama açık.' : '. Uygulamayı ana ekrana yüklersen veriler daha güvende olur.')),
       !standalone &&
         h('p.small', h('b', 'Ana ekrana yükle: '), 'Chrome menüsü (⋮) → “Ana ekrana ekle / Uygulamayı yükle”. Yükledikten sonra ekran görüntüsünü ', h('b', 'Paylaş → Makonu'), ' ile doğrudan ekleyebilirsin.'),
-      h('p.small.muted', 'Makonu v2.1. Veriler sadece senin cihazlarında ve senin Supabase hesabında.'),
+      h('p.small.muted', 'Makonu v2.2. Veriler sadece senin cihazlarında ve senin Supabase hesabında.'),
     );
   }
 
