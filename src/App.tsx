@@ -4,6 +4,7 @@ import { db } from './db/local';
 import { endOfToday } from './lib/leitner';
 import { ToastHost } from './components/ui';
 import { Icon } from './components/icons';
+import PullToRefresh from './components/PullToRefresh';
 import Home from './pages/Home';
 import Capture from './pages/Capture';
 import QuestionList from './pages/QuestionList';
@@ -70,6 +71,7 @@ export default function App() {
         </Routes>
       </main>
       {!hideNav && <BottomNav />}
+      <PullToRefresh />
       <ToastHost />
     </div>
   );
