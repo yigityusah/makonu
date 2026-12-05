@@ -256,6 +256,11 @@ details summary { cursor: pointer; font-weight: 600; margin-bottom: 8px; }
 .badge { position: absolute; top: -6px; right: -12px; background: var(--danger); color: #fff; font-family: var(--display); font-size: 0.6rem; font-weight: 700; border-radius: 10px; padding: 1px 5px; min-width: 17px; text-align: center; }
 
 .toast { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(var(--nav-h) + env(safe-area-inset-bottom) + 20px); background: var(--primary); color: var(--on-primary); padding: 10px 16px; border-radius: var(--radius); z-index: 60; font-size: 0.88rem; max-width: 90vw; text-align: center; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.25); animation: toast-in 0.2s ease-out; }
+/* Aşağı çekip yenileme */
+.ptr { position: fixed; top: max(8px, env(safe-area-inset-top)); left: 50%; z-index: 40; width: 40px; height: 40px; border-radius: 50%; background: var(--raised); color: var(--text); border: 1px solid var(--line); box-shadow: 0 4px 14px rgba(0, 0, 0, 0.18); display: flex; align-items: center; justify-content: center; pointer-events: none; }
+.ptr span { display: flex; }
+.ptr-spin { animation: ptr-spin 0.8s linear infinite; }
+@keyframes ptr-spin { to { transform: rotate(360deg); } }
 @keyframes toast-in { from { opacity: 0; transform: translate(-50%, 10px); } }
 
 /* ---------- Tablet ---------- */
