@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" rx="112" fill="#4f46e5"/>
+  <!-- baykuş gövdesi -->
+  <path d="M256 92c-70 0-132 40-132 128v92c0 66 59 112 132 112s132-46 132-112v-92c0-88-62-128-132-128z" fill="#eef2ff"/>
+  <!-- kulaklar -->
+  <path d="M136 150l-12-62 70 40zM376 150l12-62-70 40z" fill="#eef2ff"/>
+  <!-- gözler -->
+  <circle cx="200" cy="220" r="48" fill="#fff" stroke="#312e81" stroke-width="10"/>
+  <circle cx="312" cy="220" r="48" fill="#fff" stroke="#312e81" stroke-width="10"/>
+  <circle cx="200" cy="224" r="20" fill="#312e81"/>
+  <circle cx="312" cy="224" r="20" fill="#312e81"/>
+  <!-- gaga -->
+  <path d="M256 258l-20 22h40z" fill="#f59e0b"/>
+  <!-- soru işareti -->
+  <text x="256" y="402" font-family="Arial, sans-serif" font-size="96" font-weight="700" fill="#4f46e5" text-anchor="middle">?</text>
+</svg>
