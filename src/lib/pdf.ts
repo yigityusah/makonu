@@ -139,6 +139,17 @@ function wrap(ctx: CanvasRenderingContext2D, text: string, maxW: number): string
   return lines;
 }
 
+/** Fotoğrafı açar; bozuk/okunamayan bir fotoğraf tüm PDF'i bozmasın diye hata yerine null döner. */
+async function openImage(id: string | undefined): Promise<HTMLImageElement | null> {
+  const blob = await getImageBlob(id);
+  if (!blob) return null;
+  try {
+    return await loadImage(blob);
+  } catch {
+    return null;
+  }
+}
+
 function solutionText(q: Question) {
   return [q.solutionNote.trim(), q.aiSolution?.trim()].filter(Boolean).join('\n\n');
 }
@@ -172,9 +183,8 @@ export async function buildPdf(
     pw.text(head, { size: 28, bold: true, gap: 0 });
     if (sub) pw.text(sub, { size: 22, color: '#64748b', gap: 4 });
 
-    const blob = await getImageBlob(q.imageId);
-    if (blob) {
-      const img = await loadImage(blob);
+    const img = await openImage(q.imageId);
+    if (img) {
       pw.image(img, imgMax);
       URL.revokeObjectURL(img.src);
     } else pw.text('(fotoğraf bu cihazda yok)', { color: '#dc2626' });
@@ -183,23 +193,20 @@ export async function buildPdf(
 
     if (opts.includeSolutions && !opts.solutionsAtEnd) {
       const sol = solutionText(q);
-      if (q.solutionImageId) {
-        const sb = await getImageBlob(q.solutionImageId);
-        if (sb) {
-          pw.text('Çözüm:', { size: 24, bold: true, color: '#16a34a', gap: 2 });
-          const simg = await loadImage(sb);
-          pw.image(simg, imgMax);
-          URL.revokeObjectURL(simg.src);
-        }
+      const simg = await openImage(q.solutionImageId);
+      // Çözüm fotoğrafı açılamasa da not varsa "Çözüm:" başlığı yazılsın
+      if (simg || sol) pw.text('Çözüm:', { size: 24, bold: true, color: '#16a34a', gap: 2 });
+      if (simg) {
+        pw.image(simg, imgMax);
+        URL.revokeObjectURL(simg.src);
       }
-      if (sol) {
-        if (!q.solutionImageId) pw.text('Çözüm:', { size: 24, bold: true, color: '#16a34a', gap: 2 });
-        pw.text(sol, { size: 22, color: '#1e293b' });
-      }
+      if (sol) pw.text(sol, { size: 22, color: '#1e293b' });
     }
   }
 
-  if (opts.includeSolutions && opts.solutionsAtEnd) {
+  // Hiç çözüm yoksa boş bir "Cevap anahtarı" sayfası eklenmesin
+  const anySolution = questions.some((q) => q.solutionImageId || solutionText(q));
+  if (opts.includeSolutions && opts.solutionsAtEnd && anySolution) {
     pw.newPage();
     pw.text('Cevap anahtarı / Çözümler', { size: 36, bold: true, gap: 16 });
     for (let i = 0; i < questions.length; i++) {
@@ -208,13 +215,10 @@ export async function buildPdf(
       if (!sol && !q.solutionImageId) continue;
       pw.separator();
       pw.text(`${i + 1}. soru`, { size: 26, bold: true, gap: 2 });
-      if (q.solutionImageId) {
-        const sb = await getImageBlob(q.solutionImageId);
-        if (sb) {
-          const simg = await loadImage(sb);
-          pw.image(simg, 600);
-          URL.revokeObjectURL(simg.src);
-        }
+      const simg = await openImage(q.solutionImageId);
+      if (simg) {
+        pw.image(simg, 600);
+        URL.revokeObjectURL(simg.src);
       }
       if (sol) pw.text(sol, { size: 22 });
     }

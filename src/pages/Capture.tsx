@@ -59,6 +59,8 @@ export default function Capture() {
   useEffect(() => () => void (previewUrl && URL.revokeObjectURL(previewUrl)), [previewUrl]);
 
   const next = () => {
+    // Kuyruk bitince sayaç sıfırlansın; yoksa sonra eklenen fotoğraflarda "(3/3)" gibi yanlış sıra görünür
+    if (queue.length <= 1) setTotal(0);
     setQueue((q) => q.slice(1));
     setCropped(null);
   };

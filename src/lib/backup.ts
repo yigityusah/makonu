@@ -1,6 +1,6 @@
 /** Tüm veriyi tek bir ZIP dosyasına yedekler / geri yükler (buluttan bağımsız güvence). */
 import JSZip from 'jszip';
-import { db, notifyLocalChange, type Question, type Subject } from '../db/local';
+import { db, discardImages, notifyLocalChange, type Question, type Subject } from '../db/local';
 
 export async function exportBackup(onProgress?: (p: string) => void): Promise<Blob> {
   const zip = new JSZip();
@@ -38,12 +38,19 @@ export async function importBackup(file: Blob): Promise<{ questions: number; sub
   for (const q of data.questions) {
     const cur = await db.questions.get(q.id);
     if (cur && cur.updatedAt > q.updatedAt) continue;
+    // Zip okuma Dexie işleminin dışında yapılmalı
+    const imgs: { id: string; blob: Blob }[] = [];
     for (const id of [q.imageId, q.solutionImageId]) {
       if (!id || (await db.images.get(id))) continue;
       const buf = await zip.file('images/' + id)?.async('uint8array');
-      if (buf) await db.images.put({ id, blob: new Blob([buf as BlobPart], { type: sniffType(buf) }), uploaded: 0 });
+      if (buf) imgs.push({ id, blob: new Blob([buf as BlobPart], { type: sniffType(buf) }) });
     }
-    await db.questions.put({ ...q, dirty: 1 });
+    await db.transaction('rw', db.questions, db.images, db.meta, async () => {
+      for (const img of imgs) await db.images.put({ ...img, uploaded: 0 });
+      await db.questions.put({ ...q, dirty: 1 });
+      // Yedekteki sürüm farklı bir çözüm fotoğrafı kullanıyorsa eskisini temizle
+      if (cur) await discardImages([cur.imageId, cur.solutionImageId].filter((id) => id !== q.imageId && id !== q.solutionImageId));
+    });
     qn++;
   }
   notifyLocalChange();

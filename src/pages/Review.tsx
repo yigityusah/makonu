@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db, updateQuestion, type Question } from '../db/local';
@@ -126,9 +126,14 @@ function ReviewCard({
   const sol = useImageUrl(q?.solutionImageId);
   const [reveal, setReveal] = useState(false);
   const [viewer, setViewer] = useState<string | null>(null);
+  // Hızlı çift dokunuşta aynı soru iki kez cevaplanıp sonraki soru atlanmasın
+  const answered = useRef(false);
 
   useEffect(() => {
-    if (q === null) onSkip(); // bu arada silinmiş
+    if (q === null && !answered.current) {
+      answered.current = true;
+      onSkip(); // bu arada silinmiş
+    }
   }, [q, onSkip]);
   if (!q) return null;
 
@@ -136,6 +141,8 @@ function ReviewCard({
   const hasSolution = !!(q.solutionImageId || q.solutionNote || q.aiSolution);
 
   const answer = async (known: boolean) => {
+    if (answered.current) return;
+    answered.current = true;
     const now = Date.now();
     if (known) {
       const r = onKnown(q.box, now);

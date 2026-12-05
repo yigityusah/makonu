@@ -5,7 +5,7 @@
  */
 import { createClient, type SupabaseClient, type Session } from '@supabase/supabase-js';
 import { useSyncExternalStore } from 'react';
-import { db, getMeta, onLocalChange, setMeta, type Question, type Subject } from './local';
+import { db, discardImages, getMeta, IMAGE_TRASH_KEY, onLocalChange, setMeta, type Question, type Subject } from './local';
 import { getSettings } from '../lib/settings';
 
 const BUCKET = 'images';
@@ -141,7 +141,9 @@ async function syncOnce() {
         .from(BUCKET)
         .upload(`${userId}/${img.id}`, img.blob, { upsert: true, contentType: img.blob.type || 'image/jpeg' });
       if (error) throw error;
-      await db.images.update(img.id, { uploaded: 1 });
+      const marked = await db.images.update(img.id, { uploaded: 1 });
+      // Yüklenirken cihazdan silindiyse (soru silindi / fotoğraf değişti) buluttan da kaldır
+      if (!marked) await c.storage.from(BUCKET).remove([`${userId}/${img.id}`]);
     }
 
     // 2) Değişen kayıtları it
@@ -166,12 +168,20 @@ async function syncOnce() {
         if (cur && cur.updatedAt === x.updatedAt) await db.subjects.update(x.id, { dirty: 0 });
       }
     });
-    // Silinen soruların fotoğraflarını buluttan ve cihazdan kaldır
-    const removed = dirtyQ.filter((q) => q.deleted);
-    const paths = removed.flatMap((q) => [q.imageId, q.solutionImageId].filter(Boolean).map((id) => `${userId}/${id}`));
-    if (paths.length) {
-      await c.storage.from(BUCKET).remove(paths);
-      await db.images.bulkDelete(removed.flatMap((q) => [q.imageId, q.solutionImageId].filter(Boolean) as string[]));
+    // Silinen sorulara ve değiştirilen çözüm fotoğraflarına ait eski fotoğrafları buluttan kaldır
+    const trash = await getMeta<string[]>(IMAGE_TRASH_KEY, []);
+    for (let i = 0; i < trash.length; i += 100) {
+      const part = trash.slice(i, i + 100);
+      const { error } = await c.storage.from(BUCKET).remove(part.map((id) => `${userId}/${id}`));
+      if (error) throw error;
+    }
+    if (trash.length) {
+      // Bu sırada kuyruğa eklenenler kalsın
+      await db.transaction('rw', db.meta, async () => {
+        const done = new Set(trash);
+        const cur = await getMeta<string[]>(IMAGE_TRASH_KEY, []);
+        await setMeta(IMAGE_TRASH_KEY, cur.filter((id) => !done.has(id)));
+      });
     }
 
     // 3) Diğer cihazın değişikliklerini çek
@@ -213,18 +223,22 @@ async function syncOnce() {
 
 async function merge(rows: Row[]) {
   if (!rows.length) return;
-  await db.transaction('rw', db.questions, db.subjects, db.images, async () => {
+  await db.transaction('rw', db.questions, db.subjects, db.images, db.meta, async () => {
     for (const r of rows) {
       const table = r.kind === 'question' ? db.questions : db.subjects;
       const local = (await (table as any).get(r.id)) as Question | Subject | undefined;
       const remoteNewer = !local || r.updated_at > local.updatedAt || (!local.dirty && r.updated_at >= local.updatedAt);
       if (!remoteNewer) continue;
       await (table as any).put({ ...r.data, deleted: r.deleted ? 1 : 0, dirty: 0 });
-      // Diğer cihazda silinen sorunun fotoğraflarını bu cihazdan da kaldır
-      if (r.kind === 'question' && r.deleted) {
-        const q = r.data as Question;
-        await db.images.bulkDelete([q.imageId, q.solutionImageId].filter(Boolean) as string[]);
-      }
+      if (r.kind !== 'question') continue;
+      // Diğer cihazda silinen sorunun ya da değiştirilen çözüm fotoğrafının eskisini bu cihazdan da kaldır
+      const q = r.data as Question;
+      const keep = r.deleted ? [] : [q.imageId, q.solutionImageId];
+      const old = local as Question | undefined;
+      const stale = old ? [old.imageId, old.solutionImageId].filter((id) => id && !keep.includes(id)) : [];
+      if (r.deleted) stale.push(q.imageId, q.solutionImageId);
+      // Cihazda olmayanları diğer cihaz zaten buluttan siliyor
+      await discardImages(stale, false);
     }
   });
 }

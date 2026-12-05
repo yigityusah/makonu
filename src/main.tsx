@@ -3,7 +3,7 @@ import { createRoot } from 'react-dom/client';
 import { HashRouter } from 'react-router-dom';
 import { registerSW } from 'virtual:pwa-register';
 import App from './App';
-import { ensureDefaults } from './db/local';
+import { cleanupOrphanImages, ensureDefaults } from './db/local';
 import { startAutoSync } from './db/sync';
 import './styles.css';
 
@@ -20,5 +20,8 @@ ensureDefaults().finally(() => {
       </HashRouter>
     </StrictMode>,
   );
-  startAutoSync();
+  // Önce artık kullanılmayan fotoğrafları temizle, sonra senkronu başlat
+  cleanupOrphanImages()
+    .catch(() => {})
+    .finally(startAutoSync);
 });

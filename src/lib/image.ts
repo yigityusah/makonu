@@ -7,7 +7,10 @@ export function loadImage(src: Blob | string): Promise<HTMLImageElement> {
     const img = new Image();
     const url = typeof src === 'string' ? src : URL.createObjectURL(src);
     img.onload = () => resolve(img);
-    img.onerror = () => reject(new Error('Görsel açılamadı'));
+    img.onerror = () => {
+      if (typeof src !== 'string') URL.revokeObjectURL(url);
+      reject(new Error('Görsel açılamadı'));
+    };
     img.src = url;
   });
 }

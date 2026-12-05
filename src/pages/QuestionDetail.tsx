@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ChangeEvent } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db, deleteQuestion, setSolutionImage, updateQuestion, type Question } from '../db/local';
@@ -44,21 +44,42 @@ function Detail({ q, subjectName, color }: { q: Question; subjectName: string; c
     note: q.note,
     difficulty: q.difficulty,
   });
-  const first = useRef(true);
-  useEffect(() => {
-    if (first.current) {
-      first.current = false;
-      return;
-    }
-    const t = setTimeout(() => updateQuestion(q.id, form), 600);
-    return () => clearTimeout(t);
-  }, [form, q.id]);
+  // Bekleyen (henüz yazılmamış) değişiklikler: sayfadan hızlıca çıkılsa da kaybolmasın
+  const pending = useRef<Partial<Question>>({});
+  const timer = useRef<number | undefined>(undefined);
+  const flush = () => {
+    clearTimeout(timer.current);
+    const changes = pending.current;
+    pending.current = {};
+    if (Object.keys(changes).length) void updateQuestion(q.id, changes);
+  };
+  const schedule = (changes: Partial<Question>) => {
+    pending.current = { ...pending.current, ...changes };
+    clearTimeout(timer.current);
+    timer.current = window.setTimeout(flush, 600);
+  };
+  useEffect(() => () => flush(), []); // eslint-disable-line react-hooks/exhaustive-deps
 
+  const changeForm = (v: FormValue) => {
+    setForm(v);
+    schedule(v);
+  };
+  const changeSolNote = (v: string) => {
+    setSolNote(v);
+    schedule({ solutionNote: v });
+  };
+
+  // Not başka cihazdan değiştiyse (ve burada yazılmayı bekleyen bir değişiklik yoksa) ekrana yansıt;
+  // eskiden ekrandaki eski metin geri yazılıp diğer cihazın değişikliğini siliyordu.
   useEffect(() => {
-    if (solNote === q.solutionNote) return;
-    const t = setTimeout(() => updateQuestion(q.id, { solutionNote: solNote }), 600);
-    return () => clearTimeout(t);
-  }, [solNote, q.id, q.solutionNote]);
+    if (!('solutionNote' in pending.current)) setSolNote(q.solutionNote);
+  }, [q.solutionNote]);
+
+  const pickSol = (e: ChangeEvent<HTMLInputElement>) => {
+    const f = e.target.files?.[0];
+    e.target.value = ''; // aynı fotoğraf yeniden seçilebilsin
+    if (f) setSolFile(f);
+  };
 
   if (solFile) {
     return (
@@ -147,11 +168,11 @@ function Detail({ q, subjectName, color }: { q: Question; subjectName: string; c
               <div className="add-row compact">
                 <label className="btn small">
                   📷 Çözüm fotoğrafı
-                  <input type="file" accept="image/*" capture="environment" hidden onChange={(e) => e.target.files?.[0] && setSolFile(e.target.files[0])} />
+                  <input type="file" accept="image/*" capture="environment" hidden onChange={pickSol} />
                 </label>
                 <label className="btn small">
                   🖼️ Galeriden
-                  <input type="file" accept="image/*" hidden onChange={(e) => e.target.files?.[0] && setSolFile(e.target.files[0])} />
+                  <input type="file" accept="image/*" hidden onChange={pickSol} />
                 </label>
               </div>
             )}
@@ -159,13 +180,13 @@ function Detail({ q, subjectName, color }: { q: Question; subjectName: string; c
               rows={4}
               value={solNote}
               placeholder="Çözüm notu… (Claude/ChatGPT'den gelen cevabı buraya yapıştırabilirsin)"
-              onChange={(e) => setSolNote(e.target.value)}
+              onChange={(e) => changeSolNote(e.target.value)}
             />
           </section>
 
           <section className="card">
             <h2>📝 Bilgiler</h2>
-            <QuestionForm value={form} onChange={setForm} />
+            <QuestionForm value={form} onChange={changeForm} />
             <p className="muted small">
               Eklenme: {fmtDate(q.createdAt)} · {q.reviewCount} kez tekrar edildi · {q.wrongCount} kez bilemedin
             </p>

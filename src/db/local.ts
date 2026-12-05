@@ -159,10 +159,52 @@ export async function setSolutionImage(id: string, image: Blob | null) {
     await db.images.add({ id: solutionImageId, blob: image, uploaded: 0 });
   }
   await updateQuestion(id, { solutionImageId });
+  // Eski çözüm fotoğrafı artık kullanılmıyor: cihazdan sil, buluttaysa silme kuyruğuna al
+  if (q.solutionImageId && q.solutionImageId !== solutionImageId) await discardImages([q.solutionImageId]);
 }
 
 export async function deleteQuestion(id: string) {
+  const q = await db.questions.get(id);
   await updateQuestion(id, { deleted: 1 });
+  // Senkron açık olsun olmasın fotoğraflar cihazdan hemen silinir
+  if (q) await discardImages([q.imageId, q.solutionImageId]);
+}
+
+// ---- Kullanılmayan fotoğrafların temizliği ----
+/** Buluttan silinmeyi bekleyen fotoğraf id'leri (senkron sırasında işlenir). */
+export const IMAGE_TRASH_KEY = 'image-trash';
+
+/**
+ * Artık hiçbir sorunun kullanmadığı fotoğrafları cihazdan siler.
+ * Buluta yüklenmiş (ya da cihazda hiç olmayan, yani buluttan gelen) fotoğraflar
+ * bir sonraki senkronda buluttan da silinsin diye kuyruğa alınır.
+ */
+export async function discardImages(ids: (string | undefined)[], queueMissing = true) {
+  const list = [...new Set(ids.filter(Boolean) as string[])];
+  if (!list.length) return;
+  await db.transaction('rw', db.images, db.meta, async () => {
+    const imgs = await db.images.bulkGet(list);
+    await db.images.bulkDelete(list);
+    const cloud = list.filter((_, i) => (imgs[i] ? imgs[i]!.uploaded === 1 : queueMissing));
+    if (!cloud.length) return;
+    const cur = ((await db.meta.get(IMAGE_TRASH_KEY))?.value as string[] | undefined) ?? [];
+    await db.meta.put({ key: IMAGE_TRASH_KEY, value: [...new Set([...cur, ...cloud])] });
+  });
+}
+
+/** Eski sürümlerde geride kalan, hiçbir soruya bağlı olmayan fotoğrafları temizler. */
+export async function cleanupOrphanImages() {
+  // Tek işlemde: arada eklenen yeni bir sorunun fotoğrafı yanlışlıkla silinmesin
+  await db.transaction('rw', db.questions, db.images, db.meta, async () => {
+    const used = new Set<string>();
+    await db.questions.where('deleted').equals(0).each((q) => {
+      used.add(q.imageId);
+      if (q.solutionImageId) used.add(q.solutionImageId);
+    });
+    const all = await db.images.toCollection().primaryKeys();
+    const orphans = all.filter((id) => !used.has(id));
+    if (orphans.length) await discardImages(orphans);
+  });
 }
 
 export async function saveSubject(s: Partial<Subject> & { name: string }) {
