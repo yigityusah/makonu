@@ -1228,6 +1228,8 @@ async function imageURL(id) {
    Cihazdaki veritabanı asıl kaynaktır; uygulama internetsiz de tam çalışır.
    İnternet varken: değişen kayıtlar buluta itilir, diğer cihazın değişiklikleri çekilir. */
 const BUCKET = 'images';
+/** supabase/schema.sql ile aynı: Ayarlar'daki "Kurulum kodunu kopyala" düğmesi için */
+const SCHEMA_SQL = "-- Makonu – Soru Defteri: Supabase kurulumu\n-- Supabase panelinde: SQL Editor → New query → bu dosyanın tamamını yapıştır → Run.\n-- Birden fazla kez çalıştırmak güvenlidir.\n\n-- 1) Sorular ve dersler tek tabloda tutulur (data = JSON)\ncreate table if not exists public.items (\n  id         text        not null,\n  user_id    uuid        not null default auth.uid() references auth.users (id) on delete cascade,\n  kind       text        not null check (kind in ('question', 'subject')),\n  data       jsonb       not null,\n  updated_at bigint      not null,\n  deleted    boolean     not null default false,\n  synced_at  timestamptz not null default now(),\n  primary key (user_id, id)\n);\n\ncreate index if not exists items_user_synced on public.items (user_id, synced_at);\n\n-- Her yazmada sunucu saatini damgala (cihazlar bu damgaya göre yeni kayıtları çeker)\ncreate or replace function public.items_touch_synced_at()\nreturns trigger language plpgsql as $$\nbegin\n  new.synced_at := clock_timestamp();\n  return new;\nend $$;\n\ndrop trigger if exists items_touch on public.items;\ncreate trigger items_touch before insert or update on public.items\nfor each row execute function public.items_touch_synced_at();\n\n-- 2) Güvenlik: herkes sadece kendi kayıtlarını görür\nalter table public.items enable row level security;\n\ndrop policy if exists \"items_own\" on public.items;\ncreate policy \"items_own\" on public.items\n  for all to authenticated\n  using (user_id = auth.uid())\n  with check (user_id = auth.uid());\n\n-- 3) Fotoğraflar için özel (herkese kapalı) depolama alanı, dosya başı en fazla 5 MB\ninsert into storage.buckets (id, name, public, file_size_limit)\nvalues ('images', 'images', false, 5242880)\non conflict (id) do nothing;\n\ndrop policy if exists \"images_select_own\" on storage.objects;\ndrop policy if exists \"images_insert_own\" on storage.objects;\ndrop policy if exists \"images_update_own\" on storage.objects;\ndrop policy if exists \"images_delete_own\" on storage.objects;\n\ncreate policy \"images_select_own\" on storage.objects for select to authenticated\n  using (bucket_id = 'images' and (storage.foldername(name))[1] = auth.uid()::text);\ncreate policy \"images_insert_own\" on storage.objects for insert to authenticated\n  with check (bucket_id = 'images' and (storage.foldername(name))[1] = auth.uid()::text);\ncreate policy \"images_update_own\" on storage.objects for update to authenticated\n  using (bucket_id = 'images' and (storage.foldername(name))[1] = auth.uid()::text);\ncreate policy \"images_delete_own\" on storage.objects for delete to authenticated\n  using (bucket_id = 'images' and (storage.foldername(name))[1] = auth.uid()::text);\n";
 const CURSOR_KEY = 'sync-cursor';
 const OVERLAP_MS = 60_000; // saat farkı/eşzamanlı yazma için 1 dk geriden çek
 let sbClient = null;
@@ -3986,6 +3988,8 @@ async function pageSettings(main, _p, query) {
       btns.forEach((b) => (b.disabled = false));
     }
   };
+  const sqlBtn = () =>
+    h('button.btn.small', { type: 'button', onClick: () => copyText(SCHEMA_SQL).then((ok) => toast(ok ? 'Kurulum kodu kopyalandı' : 'Kopyalanamadı')) }, 'Kurulum kodunu kopyala');
   function drawSync(force) {
     const mode = !configured() ? 'setup' : loggedIn() ? 'in' : 'login';
     if (mode === syncMode && mode !== 'in' && !force) return;
@@ -3997,7 +4001,8 @@ async function pageSettings(main, _p, query) {
           h('ol.steps.small',
             h('li', h('a', { href: 'https://supabase.com/dashboard', target: '_blank', rel: 'noreferrer' }, 'supabase.com'), "'da ücretsiz hesap aç (kart istemez, kart girme)."),
             h('li', '“New project” → isim ver, bir veritabanı şifresi belirle, bölge olarak ', h('b', 'Frankfurt (eu-central-1)'), ' seç.'),
-            h('li', 'Sol menü ', h('b', 'SQL Editor'), ' → uygulamayla birlikte verilen ', h('code', 'supabase/schema.sql'), ' dosyasının içeriğini yapıştır → ', h('b', 'Run'), '.'),
+            h('li', 'Aşağıdaki düğmeyle kurulum kodunu kopyala. Supabase\'de sol menü ', h('b', 'SQL Editor'), ' → boş sorguya yapıştır → ', h('b', 'Run'), '. "Success" yazmalı.',
+              h('div', { style: { marginTop: '6px' } }, sqlBtn())),
             h('li', h('b', 'Authentication → Sign In / Providers → Email'), ': “Confirm email” seçeneğini kapat (onay e-postasıyla uğraşmamak için).'),
             h('li', h('b', 'Project Settings → API'), ' (veya “Connect”): ', h('b', 'Project URL'), ' ve ', h('b', 'publishable'), ' (eski projelerde “anon public”) anahtarı aşağıya yapıştır. ', h('b', 'secret / service_role'), ' anahtarını asla girme.'),
             h('li', 'Aşağıdan e-posta + şifre ile ', h('b', 'Kayıt ol'), '. Tablette aynı adres/anahtarı girip ', h('b', 'Giriş yap'), '.'))),
@@ -4013,6 +4018,7 @@ async function pageSettings(main, _p, query) {
           h('label.field', h('span', 'E-posta'), h('input', { type: 'email', autocomplete: 'username', value: email, onInput: (e) => (email = e.target.value) })),
           h('label.field', h('span', 'Şifre (en az 6 karakter)'), h('input', { type: 'password', autocomplete: 'current-password', value: pw, onInput: (e) => (pw = e.target.value) })),
           h('div.add-row.compact', inBtn, upBtn)),
+        h('p.muted.small', 'Kurulum kodunu henüz çalıştırmadıysan: ', h('button.link.small', { type: 'button', onClick: () => copyText(SCHEMA_SQL).then((ok) => toast(ok ? 'Kurulum kodu kopyalandı' : 'Kopyalanamadı')) }, 'kopyala'), ' → Supabase SQL Editor → Run.'),
       );
     } else {
       const st = syncStatus;
