@@ -16,25 +16,18 @@ Telefona ve tablete **uygulama gibi yüklenen** bir PWA'dır. Mağaza yok, ücre
 ## Maliyet: 0 TL
 | Hizmet | Neden ücretsiz |
 |---|---|
-| Cloudflare Pages (barındırma) | Ücretsiz plan, kart istemez |
+| GitHub Pages (barındırma) | Herkese açık depolarda ücretsiz |
 | Supabase (senkron) | Ücretsiz plan: 1 GB fotoğraf alanı (~8.000 soru), kart istemez |
 | Gemini API | Ücretsiz katman; **faturalandırmayı açmazsan** ücret çıkmaz, kota dolunca sadece uyarı verir |
 | Claude / ChatGPT / Gemini uygulamaları | “Yapay zekâya sor” telefonundaki normal uygulamaları kullanır, API gerekmez |
 
 ---
 
-## 1) Uygulamayı internete koy (bir kez, ~5 dk)
-Paylaş menüsü ve “ana ekrana yükle” için uygulamanın **https** adresinde olması gerekir.
+## 1) Uygulamanın adresi
+**<https://yigityusah.github.io/makonu/>**
 
-1. Bilgisayarda bu klasörde `npm install` ve ardından `npm run build` çalıştır → `dist` klasörü oluşur.
-2. <https://dash.cloudflare.com> → ücretsiz hesap aç (kart girme).
-3. **Workers & Pages → Create → Pages → Upload assets** (doğrudan yükleme).
-4. Proje adı ver (ör. `makonu-ders`), **`dist` klasörünü sürükle-bırak** → Deploy.
-5. Sana `https://makonu-ders.pages.dev` gibi bir adres verir.
-
-> Alternatif: <https://app.netlify.com/drop> sayfasına `dist` klasörünü sürükle (ücretsiz hesapla kalıcı olur).
-
-**Güncelleme:** kodu değiştirince `npm run build` → Cloudflare'de projeye girip **Create new deployment** → yeni `dist`'i yükle. Telefondaki uygulama kendini otomatik günceller.
+GitHub Pages ile ücretsiz yayınlanır. `main` dalına her gönderimde `.github/workflows/deploy.yml`
+uygulamayı derleyip yayına alır (1–2 dk). Telefondaki uygulama yeni sürümü kendisi yükler.
 
 ## 2) Telefona ve tablete yükle
 1. Android'de **Chrome** ile adresi aç.
