@@ -1825,6 +1825,13 @@ const REASONS = ['Konu eksiği', 'İşlem hatası', 'Dikkatsizlik', 'Süre yetme
 /** Sınav (TYT/AYT), kaynak türü ve şıklar. Eski sorularda bu alanlar yok: boş sayılır. */
 const EXAMS = [['TYT', 'TYT'], ['AYT', 'AYT']];
 const KINDS = [['banka', 'Soru bankası'], ['deneme', 'Deneme']];
+/** TYT / AYT diye iki dala ayrılan dersler: ders → TYT / AYT → Mavi / Sarı / Kırmızı → sorular. */
+const BRANCHED_SUBJECTS = ['matematik'];
+const isBranched = (s) =>
+  !!s && (BRANCHED_SUBJECTS.includes(String(s.id).replace(/^default-/, '')) || BRANCHED_SUBJECTS.includes(s.name.trim().toLocaleLowerCase('tr')));
+/** Listedeki sınav süzgeci: 'TYT', 'AYT', 'yok' (sınavı seçilmemiş) ya da boş (hepsi). */
+const examMatch = (q, exam) => !exam || (exam === 'yok' ? !q.exam : q.exam === exam);
+const examLabel = (e) => (e === 'yok' ? 'Sınavsız' : e);
 const kindLabel = (k) => KINDS.find(([id]) => id === k)?.[1] ?? '';
 const LETTERS = ['A', 'B', 'C', 'D', 'E'];
 /**
@@ -2031,6 +2038,13 @@ function questionForm(value, onChange, { subjects, questions }) {
 
   const topicList = h('datalist', { id: 'topic-list' });
   const topicChips = h('div.chips.small.wrap');
+  /** TYT / AYT'ye ayrılan derste sınav seçilmezse soru "Sınavı seçilmemiş" klasörüne düşer: hatırlat. */
+  const examHint = h('p.muted.small', { hidden: true });
+  const drawExamHint = () => {
+    const s = subjects.find((x) => x.id === value.subjectId);
+    examHint.hidden = !isBranched(s) || !!value.exam;
+    if (s) examHint.textContent = `${s.name} TYT ve AYT diye iki klasöre ayrılıyor; soru hangisine girsin?`;
+  };
   const topicInput = h('input', {
     list: 'topic-list', value: value.topic, placeholder: 'ör. Türev, Hareket, Paragraf', autocomplete: 'off',
     onInput: (e) => {
@@ -2057,6 +2071,7 @@ function questionForm(value, onChange, { subjects, questions }) {
     markTopic();
   };
   drawTopics();
+  drawExamHint();
 
   const sources = [...new Set(questions.map((q) => q.source.trim()).filter(Boolean))].sort(trCompare);
   const allTags = [...new Set(questions.flatMap((q) => q.tags).filter((t) => !REASONS.includes(t)))].sort(trCompare);
@@ -2078,6 +2093,7 @@ function questionForm(value, onChange, { subjects, questions }) {
     h('div.field', h('span', 'Ders'), subjectChips({ subjects, value: value.subjectId, onChange: (id) => {
       set({ subjectId: id });
       drawTopics();
+      drawExamHint();
     } })),
     h('label.field', h('span', 'Konu'), topicInput, topicList),
     topicChips,
@@ -2085,8 +2101,12 @@ function questionForm(value, onChange, { subjects, questions }) {
       h('input', { list: 'source-list', value: value.source, placeholder: 'ör. 345 TYT Mat, Deneme 5', autocomplete: 'off', onInput: (e) => set({ source: e.target.value }) }),
       h('datalist', { id: 'source-list' }, sources.map((s) => h('option', { value: s })))),
     h('div.field-row',
-      h('div.field', h('span', 'Sınav'), toggleChips(EXAMS, value.exam ?? '', (v) => set({ exam: v }), 'Sınav')),
+      h('div.field', h('span', 'Sınav'), toggleChips(EXAMS, value.exam ?? '', (v) => {
+        set({ exam: v });
+        drawExamHint();
+      }, 'Sınav')),
       h('div.field', h('span', 'Kaynak türü'), toggleChips(KINDS, value.kind ?? '', (v) => set({ kind: v }), 'Kaynak türü'))),
+    examHint,
     h('div.field', h('span', 'Doğru cevap (tekrarda şıkla çözersin)'), answerBubbles(value.answer ?? '', (v) => set({ answer: v }))),
     h('div.field', h('span', 'Benim cevabım (boş bıraktıysan seçme)'), answerBubbles(value.myAnswer ?? '', (v) => set({ myAnswer: v }), 'Benim cevabım')),
     h('div.field', h('span', 'Neden yapamadın?'), reasonChips),
@@ -2799,9 +2819,11 @@ async function pageList(main, _p, query) {
   };
   /** Klasör görünümü mü (ders listesi / dersin renk klasörleri), yoksa soru ızgarası mı? */
   const folderMode = () => {
-    if (allMode || search.trim() || topic || exam || kind) return null;
-    if (!subjectId) return zone === '' ? 'subjects' : null;
-    return zone === '' ? 'zones' : null;
+    if (allMode || search.trim() || topic || kind) return null;
+    if (!subjectId) return zone === '' && !exam ? 'subjects' : null;
+    if (zone !== '') return null;
+    if (isBranched(subjects.find((x) => x.id === subjectId))) return exam ? 'zones' : 'branches';
+    return exam ? null : 'zones';
   };
 
   const selBtn = h('button.btn.small', { onClick: () => {
@@ -2827,8 +2849,11 @@ async function pageList(main, _p, query) {
   function draw() {
     const mode = folderMode();
     const subj = subjects.find((x) => x.id === subjectId);
-    const title = subj ? (zone !== '' ? `${subj.name} · ${ZONES[zone].name}` : subj.name) : zone !== '' ? ZONES[zone].name : 'Sorular';
-    fill(topSlot, topbar(title, { back: subjectId || zone !== '' || allMode ? '/sorular' : false, right: mode ? null : selBtn }));
+    const branchExam = subj && isBranched(subj) && exam ? exam : '';
+    const title = [subj?.name, branchExam && examLabel(branchExam), zone !== '' && ZONES[zone].name].filter(Boolean).join(' · ') || 'Sorular';
+    const dersUrl = subj ? `/sorular?ders=${encodeURIComponent(subj.id)}` : '/sorular';
+    const up = zone !== '' && subj ? dersUrl + (branchExam ? `&sinav=${branchExam}` : '') : branchExam ? dersUrl : '/sorular';
+    fill(topSlot, topbar(title, { back: subjectId || zone !== '' || exam || allMode ? up : false, right: mode ? null : selBtn }));
     if (mode === 'subjects') {
       selecting = false;
       selectBar.hidden = true;
@@ -2838,6 +2863,11 @@ async function pageList(main, _p, query) {
       selecting = false;
       selectBar.hidden = true;
       return drawZoneFolders(subj);
+    }
+    if (mode === 'branches') {
+      selecting = false;
+      selectBar.hidden = true;
+      return drawBranchFolders(subj);
     }
     fill(body, filters, results);
     drawFilters();
@@ -2867,16 +2897,36 @@ async function pageList(main, _p, query) {
         folder('#/sorular?tumu=1', { iconName: 'stack', name: 'Hepsi bir arada', sub: h('span.f-sub', 'Filtrele, ara, sırala'), count: all.length })),
     );
   }
-  /** 2. seviye: dersin Mavi / Sarı / Kırmızı klasörleri */
-  function drawZoneFolders(subj) {
+  /** 2. seviye (TYT / AYT'ye ayrılan derslerde): dersin TYT ve AYT dalları */
+  function drawBranchFolders(subj) {
     const qs = all.filter((q) => q.subjectId === subjectId);
-    const z = zoneCounts(qs);
+    const base = `#/sorular?ders=${encodeURIComponent(subjectId)}`;
+    const none = qs.filter((q) => !q.exam);
     const solved = qs.filter((q) => q.status === 'solved').length;
+    const branch = (href, name, list, sub) => {
+      const z = zoneCounts(list);
+      return folder(href, { color: subj.color, name, sub: sub ?? zoneDots(z), count: z[0] + z[1] + z[2] });
+    };
     fill(body,
       h('div.folders',
-        ZONES.map((zn, i) => folder(`#/sorular?ders=${encodeURIComponent(subjectId)}&alan=${zn.id}`, { color: zn.color, name: zn.name, sub: h('span.f-sub', zn.desc), count: z[i] }))),
+        EXAMS.map(([id, label]) => branch(`${base}&sinav=${id}`, label, qs.filter((q) => q.exam === id))),
+        none.length > 0 && branch(`${base}&sinav=yok`, 'Sınavı seçilmemiş', none, h('span.f-sub', 'Sorunun içinden TYT ya da AYT seçince dalına geçer'))),
       h('div.folders',
-        folder(`#/sorular?ders=${encodeURIComponent(subjectId)}&tumu=1`, { iconName: 'stack', name: `Tüm ${subj?.name ?? ''} soruları`, sub: h('span.f-sub', solved ? `${solved} tanesi çözüldü` : 'Filtrele, ara, sırala'), count: qs.length })),
+        folder(`${base}&tumu=1`, { iconName: 'stack', name: `Tüm ${subj.name} soruları`, sub: h('span.f-sub', solved ? `${solved} tanesi çözüldü` : 'Filtrele, ara, sırala'), count: qs.length })),
+    );
+  }
+  /** 2. seviye (TYT / AYT dalında 3. seviye): Mavi / Sarı / Kırmızı klasörleri */
+  function drawZoneFolders(subj) {
+    const qs = all.filter((q) => q.subjectId === subjectId && examMatch(q, exam));
+    const z = zoneCounts(qs);
+    const solved = qs.filter((q) => q.status === 'solved').length;
+    const base = `#/sorular?ders=${encodeURIComponent(subjectId)}` + (exam ? `&sinav=${exam}` : '');
+    const name = [subj?.name, exam && examLabel(exam)].filter(Boolean).join(' ');
+    fill(body,
+      h('div.folders',
+        ZONES.map((zn, i) => folder(`${base}&alan=${zn.id}`, { color: zn.color, name: zn.name, sub: h('span.f-sub', zn.desc), count: z[i] }))),
+      h('div.folders',
+        folder(`${base}&tumu=1`, { iconName: 'stack', name: `Tüm ${name} soruları`, sub: h('span.f-sub', solved ? `${solved} tanesi çözüldü` : 'Filtrele, ara, sırala'), count: qs.length })),
       h('p.muted.small', 'Bir soruyu başka renge taşımak için sorunun içinden ya da listede "Seç" ile taşıyabilirsin.'),
     );
   }
@@ -2888,7 +2938,7 @@ async function pageList(main, _p, query) {
       (q) =>
         (!subjectId || q.subjectId === subjectId) &&
         (!topic || q.topic.trim() === topic) &&
-        (!exam || q.exam === exam) &&
+        examMatch(q, exam) &&
         (!kind || q.kind === kind) &&
         (zone === '' || zoneOf(q) === zone) &&
         (status === 'all' || q.status === status) &&
@@ -2924,8 +2974,8 @@ async function pageList(main, _p, query) {
             limit = 60;
             saveUrl();
             draw();
-          } }, h('span.dot', { style: { background: zn.color } }), zn.name, h('span.count', all.filter((q) => (!subjectId || q.subjectId === subjectId) && (status === 'all' || q.status === status) && zoneOf(q) === i).length)))),
-      all.some((q) => q.exam || q.kind) &&
+          } }, h('span.dot', { style: { background: zn.color } }), zn.name, h('span.count', all.filter((q) => (!subjectId || q.subjectId === subjectId) && examMatch(q, exam) && (status === 'all' || q.status === status) && zoneOf(q) === i).length)))),
+      (exam || all.some((q) => q.exam || q.kind)) &&
         h('div.chips.small',
           [...EXAMS, ...KINDS].map(([id, label]) => {
             const isExam = EXAMS.some(([e]) => e === id);
