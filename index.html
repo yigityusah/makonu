@@ -394,6 +394,23 @@ input[type='color'] { width: 36px; height: 36px; border: 1px solid var(--line); 
 .crop { display: flex; flex-direction: column; gap: 10px; flex: 1; }
 .crop-area { height: calc(100dvh - 210px); min-height: 280px; background: #000; border-radius: var(--rc); overflow: hidden; display: grid; place-items: center; color: #888; }
 .crop-area img { display: block; max-width: 100%; }
+/* Hızlı ekle: kırpma ekranının altında oturum bilgisi + cevap anahtarı */
+.crop.quick { gap: 8px; }
+.crop.quick .crop-area { height: calc(100dvh - 420px); min-height: 230px; }
+.crop.quick .crop-tools { gap: 6px; }
+.quick-info { display: flex; align-items: center; gap: 10px; width: 100%; padding: 10px 12px; background: var(--card); border: 1px solid var(--line); border-left: 4px solid var(--c, var(--line)); border-radius: var(--rc); color: var(--text); text-align: left; cursor: pointer; font-size: 0.9rem; transition: scale 0.25s var(--spring); }
+.quick-info:active { scale: 0.98; }
+.quick-info .qi-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.quick-info .qi-main b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.quick-info .qi-main small { color: var(--muted); font-size: 0.76rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.quick-info.empty { border-left-color: var(--danger); border-style: dashed; border-left-style: solid; }
+.quick-key { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.quick-key > span { font-size: 0.8rem; font-weight: 600; color: var(--muted); }
+.quick-actions { display: grid; grid-template-columns: auto 1fr 1.25fr; gap: 8px; }
+.quick-actions .btn { padding: 13px 10px; }
+.quick-actions.single { grid-template-columns: auto 1fr; }
+.sheet.tall { max-height: 88dvh; overflow-y: auto; overscroll-behavior: contain; }
+.sheet .field { gap: 5px; }
 .crop-tools { display: flex; gap: 8px; align-items: center; justify-content: center; flex-wrap: wrap; }
 .crop-actions { display: grid; grid-template-columns: 1fr 2fr; gap: 10px; }
 .crop-actions .btn { padding: 14px; }
@@ -709,6 +726,8 @@ const ICONS = {
   undo: 'M9 14 4 9l5-5M4 9h11a5 5 0 0 1 0 10h-3',
   folder: 'M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z',
   next: 'M9 5l7 7-7 7',
+  zap: 'M13 2 4 14h7l-1 8 9-12h-7z',
+  alert: 'M12 8v5M12 16.5v.5M10.3 3.9 2.6 17.5A2 2 0 0 0 4.3 20.5h15.4a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z',
 };
 function icon(name, size = 20, opts = {}) {
   const s = document.createElementNS(SVGNS, 'svg');
@@ -1976,7 +1995,7 @@ function topicsBySubject(questions, subjectId, status) {
 
 /* ---------------- Kırpma (Cropper.js) ---------------- */
 /** Fotoğrafı kırpma / döndürme ekranı. Sonuç sıkıştırılmış olarak onDone'a gelir. */
-function cropEditor(file, { onDone, onCancel, doneLabel = 'Devam' }) {
+function cropEditor(file, { onDone, onCancel, doneLabel = 'Devam', extra, actions, canFinish }) {
   const url = URL.createObjectURL(file);
   let cropper = null;
   const area = h('div.crop-area', h('span.small', 'Yükleniyor…'));
@@ -2005,6 +2024,7 @@ function cropEditor(file, { onDone, onCancel, doneLabel = 'Devam' }) {
   const setBusy = (b) => buttons.forEach((x) => (x.disabled = b));
   const done = h('button.btn.primary', { onClick: () => finish(false) }, doneLabel);
   const finish = async (whole) => {
+    if (canFinish && !canFinish()) return;
     setBusy(true);
     done.textContent = 'Hazırlanıyor…';
     try {
@@ -2020,6 +2040,10 @@ function cropEditor(file, { onDone, onCancel, doneLabel = 'Devam' }) {
       done.textContent = doneLabel;
     }
   };
+  const cancelCrop = () => {
+    destroy();
+    onCancel();
+  };
   const rotL = h('button.icon-btn', { 'aria-label': 'Sola döndür', title: 'Sola döndür', onClick: () => cropper?.rotate(-90) }, icon('rotL', 22));
   const rotR = h('button.icon-btn', { 'aria-label': 'Sağa döndür', title: 'Sağa döndür', onClick: () => cropper?.rotate(90) }, icon('rotR', 22));
   const reset = h('button.btn.small', { onClick: () => cropper?.reset() }, 'Sıfırla');
@@ -2029,6 +2053,12 @@ function cropEditor(file, { onDone, onCancel, doneLabel = 'Devam' }) {
     onCancel();
   } }, 'Vazgeç');
   buttons.push(rotL, rotR, reset, whole, cancel, done);
+  if (actions) {
+    // Hızlı ekle: kendi düğmeleri (kaydet, kaydet + yenisini çek) ve kırpmanın altındaki alanlar
+    const own = actions({ finish, cancel: cancelCrop });
+    buttons.push(...own.filter((x) => x instanceof HTMLButtonElement));
+    return h('div.crop.quick', area, h('div.crop-tools', rotL, rotR, reset, whole), extra, h('div.quick-actions' + (own.filter(Boolean).length < 3 ? '.single' : ''), own));
+  }
   return h('div.crop', area, h('div.crop-tools', rotL, rotR, reset, whole), h('div.crop-actions', cancel, done));
 }
 
@@ -3340,6 +3370,78 @@ async function pageDetail(main, [id]) {
 
 /* ---------------- Soru ekle ---------------- */
 const LAST_FORM_KEY = 'makonu-last-form';
+const ADD_MODE_KEY = 'makonu-add-mode'; // 'quick' (varsayılan) ya da 'detail'
+
+/**
+ * Hızlı ekle oturum bilgisi: ders, sınav, konu, kaynak ve kaynak türü bir kez seçilir,
+ * sonraki fotoğraflarda sadece cevap anahtarı işaretlenir. `form` yerinde güncellenir.
+ */
+function quickSetupSheet(form, { subjects, questions }) {
+  return new Promise((resolve) => {
+    let closed = false;
+    let dismiss;
+    const close = async (viaBack) => {
+      if (closed) return;
+      closed = true;
+      wrap.remove();
+      if (!viaBack) await dismiss();
+      resolve(!!form.subjectId);
+    };
+    const topicChips = h('div.chips.small.wrap');
+    const examField = h('div.field');
+    const topicInput = h('input', { list: 'quick-topics', value: form.topic, placeholder: 'ör. Türev, Hareket, Paragraf', autocomplete: 'off',
+      onInput: (e) => {
+        form.topic = e.target.value;
+        markTopic();
+      } });
+    const topicList = h('datalist', { id: 'quick-topics' });
+    const markTopic = () => {
+      for (const b of topicChips.children) b.classList.toggle('on', b.textContent === form.topic.trim());
+    };
+    const drawSubjectBits = () => {
+      const tops = topicsBySubject(questions, form.subjectId);
+      fill(topicList, tops.map(([t]) => h('option', { value: t })));
+      fill(topicChips, tops.slice(0, 8).map(([t]) => h('button.chip', { type: 'button', onClick: () => {
+        form.topic = t;
+        topicInput.value = t;
+        markTopic();
+      } }, t)));
+      topicChips.hidden = !tops.length;
+      markTopic();
+      const s = subjects.find((x) => x.id === form.subjectId);
+      fill(examField, h('span', isBranched(s) ? `Sınav (${s.name} TYT / AYT klasörlerine ayrılır)` : 'Sınav'),
+        toggleChips(EXAMS, form.exam ?? '', (v) => (form.exam = v), 'Sınav'));
+    };
+    const sources = [...new Set(questions.map((q) => q.source.trim()).filter(Boolean))].sort(trCompare);
+    const okBtn = h('button.btn.primary', { onClick: () => {
+      if (!form.subjectId) return toast('Önce dersi seç');
+      form.topic = form.topic.trim();
+      form.source = form.source.trim();
+      close();
+    } }, 'Tamam, soruları çekeyim');
+    const wrap = h('div.sheet-wrap',
+      h('div.scrim', { onClick: () => close() }),
+      h('div.sheet.tall', { role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Bu oturumun bilgileri' },
+        h('h2', 'Bu oturumun bilgileri'),
+        h('p.muted.small', 'Bir kez seç; çektiğin her soruya aynısı yazılır. Soru başına sadece cevap anahtarını işaretlersin.'),
+        h('div.field', h('span', 'Ders'), subjectChips({ subjects, value: form.subjectId, onChange: (id) => {
+          form.subjectId = id;
+          drawSubjectBits();
+        } })),
+        examField,
+        h('label.field', h('span', 'Konu'), topicInput, topicList),
+        topicChips,
+        h('label.field', h('span', 'Kaynak'),
+          h('input', { list: 'quick-sources', value: form.source, placeholder: 'ör. 345 TYT Mat, Deneme 5', autocomplete: 'off', onInput: (e) => (form.source = e.target.value) }),
+          h('datalist', { id: 'quick-sources' }, sources.map((x) => h('option', { value: x })))),
+        h('div.field', h('span', 'Kaynak türü'), toggleChips(KINDS, form.kind ?? '', (v) => (form.kind = v), 'Kaynak türü')),
+        okBtn),
+    );
+    drawSubjectBits();
+    layer.append(wrap);
+    dismiss = backClosable(() => close(true));
+  });
+}
 function initialForm() {
   // Aynı kitaptan art arda soru eklerken ders/konu/kaynak hatırlansın
   try {
@@ -3363,6 +3465,36 @@ async function pageCapture(main, _p, query) {
   let lastPhoto = null; // son kaydedilen sorunun asıl fotoğrafı: aynı sayfadan başka soru kırpmak için
   let form = initialForm();
   let view = '';
+  let mode = localStorage.getItem(ADD_MODE_KEY) === 'detail' ? 'detail' : 'quick';
+  let setupDone = false; // hızlı ekle: bu ziyarette oturum bilgileri bir kez soruldu mu
+  const setMode = (m) => {
+    mode = m;
+    localStorage.setItem(ADD_MODE_KEY, m);
+    draw();
+  };
+  const remember = () =>
+    localStorage.setItem(LAST_FORM_KEY, JSON.stringify({ subjectId: form.subjectId, topic: form.topic.trim(), source: form.source.trim(), exam: form.exam, kind: form.kind }));
+  let setupOpen = false;
+  const openSetup = async () => {
+    if (setupOpen) return;
+    setupOpen = true;
+    await quickSetupSheet(form, { subjects, questions });
+    setupOpen = false;
+    setupDone = true;
+    if (form.subjectId) remember();
+    if (view === 'quick') drawQuickInfo();
+  };
+  const quickInfo = h('button.quick-info', { type: 'button', onClick: () => openSetup() });
+  const drawQuickInfo = () => {
+    const s = subjects.find((x) => x.id === form.subjectId);
+    quickInfo.classList.toggle('empty', !s);
+    quickInfo.style.setProperty('--c', s?.color ?? '');
+    const sub = [form.topic.trim() || 'Konu yok', form.source.trim(), kindLabel(form.kind)].filter(Boolean).join(' · ');
+    fill(quickInfo,
+      s ? dot(s.color) : icon('alert', 18),
+      h('span.qi-main', h('b', s ? [s.name, form.exam].filter(Boolean).join(' · ') : 'Ders ve konuyu seç'), h('small', s ? sub : 'Bir kez seçersin, sonraki sorularda sadece cevabı işaretlersin')),
+      h('span.btn.small', 'Değiştir'));
+  };
   const root = h('div.page.no-ptr');
   main.append(root);
   const position = () => (total > 1 ? ` (${total - queue.length + 1}/${total})` : '');
@@ -3372,9 +3504,10 @@ async function pageCapture(main, _p, query) {
   // "Kaydet, yenisini çek" için kamera girişi: ekran yeniden çizilirken yerinden sökülmesin diye sayfanın dışında durur
   const camInput = h('input', { id: 'cam-next', type: 'file', accept: 'image/*', capture: 'environment', hidden: true,
     onClick: (e) => {
-      if (view !== 'form' || !saveCurrent || !form.subjectId) {
+      if ((view !== 'form' && view !== 'quick') || !saveCurrent || !form.subjectId) {
         e.preventDefault();
-        if (view === 'form' && !form.subjectId) toast('Önce dersi seç');
+        if (view === 'quick' && !form.subjectId) openSetup();
+        else if (view === 'form' && !form.subjectId) toast('Önce dersi seç');
         return;
       }
       saveCurrent();
@@ -3414,6 +3547,12 @@ async function pageCapture(main, _p, query) {
         lastPhoto &&
           h('button.btn.big.block', { onClick: () => enqueue([lastPhoto]) }, icon('crop', 20), 'Aynı fotoğraftan başka soru kırp'),
         addButtons({ onPick: enqueue }),
+        h('div.segmented', { role: 'group', 'aria-label': 'Ekleme şekli' },
+          h('button' + (mode === 'quick' ? '.on' : ''), { 'aria-pressed': String(mode === 'quick'), onClick: () => setMode('quick') }, icon('zap', 15), 'Hızlı ekle'),
+          h('button' + (mode === 'detail' ? '.on' : ''), { 'aria-pressed': String(mode === 'detail'), onClick: () => setMode('detail') }, 'Detaylı ekle')),
+        h('p.muted.small', mode === 'quick'
+          ? 'Ders, konu ve kaynağı bir kez seçersin; her soruda kırpıp cevap anahtarını işaretler, sıradakini çekersin.'
+          : 'Her soruda zorluk, hata nedeni, not ve etiketleri de girersin.'),
         h('div.card.muted.small',
           h('p', h('b', 'İpucu: '), 'Ekran görüntüsü aldıktan sonra ', h('b', 'Paylaş → Makonu'), "'yu seçersen soru doğrudan buraya gelir (uygulamayı ana ekrana yüklemiş olman gerekir)."),
           h('p', 'Galeriden birden fazla fotoğrafı aynı anda seçebilirsin; sırayla kırpıp kaydedersin.')),
@@ -3421,6 +3560,8 @@ async function pageCapture(main, _p, query) {
       );
       return;
     }
+    // 2a) Hızlı ekle: kırp + cevap anahtarı + kaydet, hepsi tek ekranda
+    if (!cropped && mode === 'quick') return drawQuick(current);
     // 2) Kırpma
     if (!cropped) {
       view = 'crop';
@@ -3460,7 +3601,7 @@ async function pageCapture(main, _p, query) {
       const photo = queue[0];
       try {
         await addQuestion({ ...form, topic: form.topic.trim(), source: form.source.trim(), tags: [...form.tags] }, cropped);
-        localStorage.setItem(LAST_FORM_KEY, JSON.stringify({ subjectId: form.subjectId, topic: form.topic.trim(), source: form.source.trim(), exam: form.exam, kind: form.kind }));
+        remember();
         saved++;
         lastPhoto = photo;
         buzz();
@@ -3478,7 +3619,13 @@ async function pageCapture(main, _p, query) {
     };
     saveCurrent = save;
     fill(root, 
-      topbar(titleEl, { back: true }),
+      topbar(titleEl, { back: true, right: mode === 'detail' && h('button.btn.small', { onClick: (e) => {
+        // Bu soru detaylı kaydedilir; sonraki sorular hızlı ekleyle gelir
+        mode = 'quick';
+        localStorage.setItem(ADD_MODE_KEY, 'quick');
+        e.currentTarget.remove();
+        toast('Sonraki sorular hızlı ekleyle gelecek');
+      } }, icon('zap', 16), 'Hızlı ekle') }),
       h('img.preview', { src: url, alt: 'Kırpılmış soru', onClick: () => {
         cropped = null;
         draw();
@@ -3487,6 +3634,72 @@ async function pageCapture(main, _p, query) {
       questionForm(form, () => {}, { subjects, questions }),
       h('div.sticky-actions', skipBtn, camBtn, saveBtn),
     );
+  }
+
+  /** Hızlı ekle: kırpılan soruyu oturum bilgileri + işaretlenen cevapla kaydeder, sıradakine geçer. */
+  let quickSaving = false;
+  async function quickSaveBlob(blob) {
+    if (quickSaving) return;
+    if (!form.subjectId) {
+      cropped = blob;
+      return draw();
+    }
+    quickSaving = true;
+    saveCurrent = null;
+    const photo = queue[0];
+    try {
+      await addQuestion({ ...form, topic: form.topic.trim(), source: form.source.trim(), tags: [], note: '', myAnswer: '' }, blob);
+      remember();
+      saved++;
+      lastPhoto = photo;
+      buzz();
+      toast(form.answer ? `Soru kaydedildi · cevap ${form.answer}` : 'Soru kaydedildi');
+      form = { ...form, note: '', tags: [], answer: '', myAnswer: '' };
+      questions = await allQuestions();
+      quickSaving = false;
+      if (alive()) next();
+    } catch (e) {
+      quickSaving = false;
+      toast('Kaydedilemedi: ' + e.message);
+      // Kırpılmış görsel kaybolmasın: bilgi ekranında yeniden dene
+      cropped = blob;
+      if (alive()) draw();
+    }
+  }
+  function drawQuick(current) {
+    view = 'quick';
+    titleEl = h('span', { 'data-base': 'Hızlı ekle' }, 'Hızlı ekle' + position());
+    root.classList.add('full');
+    drawQuickInfo();
+    const more = queue.length > 1;
+    const needSubject = () => {
+      if (form.subjectId) return true;
+      openSetup();
+      return false;
+    };
+    const editor = cropEditor(current, {
+      canFinish: needSubject,
+      onDone: (b) => quickSaveBlob(b),
+      onCancel: () => (queue.length > 1 ? next() : goBack()),
+      extra: [
+        quickInfo,
+        h('div.quick-key', h('span', 'Cevap anahtarı'), answerBubbles(form.answer ?? '', (v) => (form.answer = v), 'Doğru cevap')),
+      ],
+      actions: ({ finish }) => {
+        saveCurrent = () => finish(false);
+        return [
+          more ? h('button.btn', { onClick: next }, 'Atla') : h('button.btn', { 'aria-label': 'Detaylı ekle', onClick: () => setMode('detail') }, 'Detaylı'),
+          h('button.btn' + (more ? '.primary' : ''), { onClick: () => finish(false) }, more ? 'Kaydet ve sonraki' : 'Kaydet'),
+          !more && h('label.btn.primary', { for: 'cam-next', role: 'button', tabindex: '0' }, icon('camera', 18), 'Kaydet, yenisini çek'),
+        ].filter(Boolean);
+      },
+    });
+    fill(root,
+      topbar(titleEl, { back: true, right: more && h('button.btn.small', { onClick: () => setMode('detail') }, 'Detaylı ekle') }),
+      editor,
+    );
+    // İlk fotoğrafta bilgileri bir kez sor (son kullanılanlar hazır gelir)
+    if (!setupDone) setTimeout(() => alive() && view === 'quick' && openSetup(), 250);
   }
 
   // Android "Paylaş" menüsünden gelen fotoğraflar
