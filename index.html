@@ -82,8 +82,13 @@
   --danger: #d7263d;
   --warn: #b7790a;
   --radius: 6px;
-  --nav-h: 64px;
+  --nav-h: 62px;
+  --nav-gap: 10px;
+  /* Alt menünün kapladığı yükseklik: menü + alttan boşluk + telefonun çentik payı */
+  --nav-space: calc(var(--nav-h) + var(--nav-gap) + env(safe-area-inset-bottom));
   --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  /* Hafifçe hedefini aşıp geri oturan yaylı geçiş */
+  --spring: cubic-bezier(0.3, 1.32, 0.45, 1);
   --display: 'Space Mono', ui-monospace, monospace;
   --body: 'IBM Plex Sans', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   color-scheme: light;
@@ -178,7 +183,7 @@ textarea { resize: vertical; }
 input[type='color'] { width: 36px; height: 36px; border: 1px solid var(--line); border-radius: var(--radius); background: none; padding: 2px; flex: none; }
 .i { flex: none; display: block; }
 
-.app main { padding-bottom: calc(var(--nav-h) + env(safe-area-inset-bottom) + 20px); }
+.app main { padding-bottom: calc(var(--nav-space) + 24px); }
 .app.no-nav main { padding-bottom: 24px; }
 .page { max-width: 1100px; margin: 0 auto; padding: 12px 16px; padding-top: max(12px, env(safe-area-inset-top)); display: flex; flex-direction: column; gap: 12px; }
 .page.full { min-height: 100dvh; }
@@ -368,7 +373,7 @@ input[type='color'] { width: 36px; height: 36px; border: 1px solid var(--line); 
 .empty { text-align: center; padding: 36px 12px; display: flex; flex-direction: column; gap: 12px; align-items: center; color: var(--muted); }
 .empty .i { color: var(--text); opacity: 0.35; }
 .empty b { color: var(--text); font-size: 1.02rem; }
-.select-bar { position: fixed; left: 0; right: 0; bottom: calc(var(--nav-h) + env(safe-area-inset-bottom)); background: var(--raised); border-top: 1px solid var(--line); padding: 10px 16px; display: flex; gap: 8px; align-items: center; z-index: 8; }
+.select-bar { position: fixed; left: 12px; right: 12px; max-width: 600px; margin: 0 auto; bottom: calc(var(--nav-space) + 10px); background: var(--raised); border: 1px solid var(--line); border-radius: 16px; box-shadow: 0 12px 32px -12px rgba(0, 0, 0, 0.4); padding: 10px 12px 10px 16px; display: flex; gap: 8px; align-items: center; z-index: 8; animation: rise 0.3s var(--spring); }
 .select-bar span { flex: 1; font-weight: 600; }
 
 /* ---------- Form ---------- */
@@ -473,6 +478,21 @@ input[type='color'] { width: 36px; height: 36px; border: 1px solid var(--line); 
 }
 @keyframes fade { from { opacity: 0; } }
 @keyframes up { from { translate: 0 40px; opacity: 0.4; } }
+@keyframes rise { from { opacity: 0; translate: 0 12px; } }
+
+/* ---------- Dokunma ve giriş animasyonları ---------- */
+.folder, .qcard, .meter, .rank, .chip, .thc { transition: transform 0.18s var(--ease), scale 0.25s var(--spring), border-color 0.2s, background-color 0.2s; }
+.folder:active, .qcard:active, .meter:active { scale: 0.975; }
+.chip:active { scale: 0.94; }
+/* Klasörler ve kartlar sırayla, hafifçe yukarı kayarak gelir */
+.folders > *, .grid > .qcard { animation: rise 0.36s var(--ease) both; }
+.folders > :nth-child(2), .grid > .qcard:nth-child(2) { animation-delay: 0.03s; }
+.folders > :nth-child(3), .grid > .qcard:nth-child(3) { animation-delay: 0.06s; }
+.folders > :nth-child(4), .grid > .qcard:nth-child(4) { animation-delay: 0.09s; }
+.folders > :nth-child(5), .grid > .qcard:nth-child(5) { animation-delay: 0.12s; }
+.folders > :nth-child(6), .grid > .qcard:nth-child(6) { animation-delay: 0.15s; }
+.folders > :nth-child(n + 7), .grid > .qcard:nth-child(n + 7) { animation-delay: 0.18s; }
+.no-anim .folders > *, .no-anim .grid > .qcard { animation: none; }
 
 /* ---------- Ayarlar ---------- */
 .list { display: flex; flex-direction: column; gap: 6px; }
@@ -485,20 +505,37 @@ details summary { cursor: pointer; font-weight: 600; margin-bottom: 8px; }
 .usage-bar { height: 6px; background: var(--line); border-radius: 3px; overflow: hidden; }
 .usage-bar div { height: 100%; background: var(--text); border-radius: 0 3px 3px 0; }
 
-/* ---------- Alt menü ---------- */
-.bottomnav { position: fixed; left: 0; right: 0; bottom: 0; height: calc(var(--nav-h) + env(safe-area-inset-bottom)); padding: 0 max(4px, env(safe-area-inset-right)) env(safe-area-inset-bottom) max(4px, env(safe-area-inset-left)); background: color-mix(in srgb, var(--bg) 86%, transparent); -webkit-backdrop-filter: saturate(1.6) blur(14px); backdrop-filter: saturate(1.6) blur(14px); border-top: 1px solid var(--line); display: flex; z-index: 10; }
-.app.no-nav .bottomnav { display: none; }
-.bottomnav a { position: relative; flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font-size: 0.68rem; font-weight: 600; color: var(--muted); }
-.bottomnav a.active { color: var(--text); }
-.bottomnav a.active:not(.nav-add)::after { content: ''; position: absolute; top: -1px; left: 34%; right: 34%; height: 3px; border-radius: 0 0 3px 3px; background: var(--primary); }
-.bottomnav .ico { position: relative; line-height: 1; display: flex; }
-.bottomnav .nav-add .ico { background: var(--primary); color: var(--on-primary); width: 44px; height: 44px; border-radius: 50%; display: flex; align-items: center; justify-content: center; margin-top: -16px; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25); }
+/* ---------- Alt menü: yüzen cam menü ----------
+   Seçili sekmenin arkasındaki hap kayarak gider; parmakla menünün üstünde sürükleyince peşinden gelir.
+   Aşağı kaydırınca menü tek kabarcığa küçülür, yukarı kaydırınca (ya da kabarcığa dokununca) açılır. */
+.bottomnav { position: fixed; left: 12px; right: 12px; bottom: calc(var(--nav-gap) + env(safe-area-inset-bottom)); max-width: 500px; margin: 0 auto; height: var(--nav-h); display: flex; justify-content: space-between; align-items: center; z-index: 10; transition: transform 0.4s var(--spring), opacity 0.25s, visibility 0s; }
+.app.no-nav .bottomnav { transform: translateY(calc(100% + 40px)); opacity: 0; visibility: hidden; transition: transform 0.3s var(--ease), opacity 0.2s, visibility 0s 0.3s; }
+.nav-tabs { position: relative; height: 100%; width: var(--track-w, calc(100% - var(--nav-h) - 10px)); border-radius: 999px; overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none;
+  background: color-mix(in srgb, var(--raised) 68%, transparent); -webkit-backdrop-filter: saturate(1.8) blur(18px); backdrop-filter: saturate(1.8) blur(18px);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--text) 11%, transparent), 0 12px 32px -10px rgba(0, 0, 0, 0.45), 0 2px 6px -2px rgba(0, 0, 0, 0.18);
+  transition: width 0.5s var(--spring); }
+.bottomnav.collapsed .nav-tabs { width: var(--nav-h); }
+.nav-track { position: absolute; top: 0; bottom: 0; left: 0; width: var(--track-w, 100%); display: flex; translate: var(--shift, 0px) 0; transition: translate 0.5s var(--spring); }
+.nav-pill { position: absolute; top: 5px; bottom: 5px; left: 0; width: var(--pill-w, 0px); translate: var(--pill-x, 0px) 0; border-radius: 999px; background: color-mix(in srgb, var(--text) 11%, transparent); pointer-events: none;
+  transition: translate 0.45s var(--spring), width 0.45s var(--spring), scale 0.25s var(--spring), opacity 0.2s, background-color 0.2s; }
+.bottomnav.dragging .nav-pill { transition: translate 0.07s linear, width 0.2s, scale 0.25s var(--spring), background-color 0.2s; scale: 1.1 1.12; background: color-mix(in srgb, var(--text) 17%, transparent); }
+.bottomnav.no-active .nav-pill { opacity: 0; }
+.nav-tab { position: relative; z-index: 1; flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font-size: 0.66rem; font-weight: 600; color: var(--muted); transition: color 0.2s, scale 0.25s var(--spring); -webkit-touch-callout: none; }
+.nav-tab.active, .nav-tab.hover { color: var(--text); }
+.nav-tab:active { scale: 0.92; }
+.bottomnav.dragging .nav-tab { scale: 1; }
+.nav-tab .lbl { max-height: 1.3em; overflow: hidden; white-space: nowrap; transition: opacity 0.2s, max-height 0.4s var(--ease), margin 0.4s var(--ease); }
+.bottomnav.collapsed .nav-tab .lbl { opacity: 0; max-height: 0; margin-top: -3px; }
+.bottomnav .ico { position: relative; line-height: 1; display: flex; transition: scale 0.3s var(--spring); }
+.nav-tab.active .ico { scale: 1.06; }
+.nav-add { flex: none; width: var(--nav-h); height: var(--nav-h); border-radius: 50%; background: var(--primary); color: var(--on-primary); display: grid; place-items: center; box-shadow: 0 12px 32px -10px rgba(0, 0, 0, 0.5), 0 2px 6px -2px rgba(0, 0, 0, 0.2); transition: scale 0.25s var(--spring); }
+.nav-add:active { scale: 0.9; }
 .badge { position: absolute; top: -6px; right: -12px; background: var(--danger); color: #fff; font-family: var(--display); font-size: 0.6rem; font-weight: 700; border-radius: var(--rc); padding: 1px 5px; min-width: 17px; text-align: center; }
 
 /* ---------- Bildirim ---------- */
-.toast { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(var(--nav-h) + env(safe-area-inset-bottom) + 20px); background: var(--primary); color: var(--on-primary); padding: 10px 16px; border-radius: 8px; z-index: 60; font-size: 0.88rem; max-width: 92vw; width: max-content; display: flex; gap: 16px; align-items: center; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25); animation: toast-in 0.2s ease-out; }
+.toast { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(var(--nav-space) + 14px); background: var(--primary); color: var(--on-primary); padding: 10px 16px; border-radius: 8px; z-index: 60; font-size: 0.88rem; max-width: 92vw; width: max-content; display: flex; gap: 16px; align-items: center; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25); animation: toast-in 0.32s var(--spring); }
 .toast button { border: 0; background: none; color: inherit; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; padding: 4px 0; cursor: pointer; white-space: nowrap; }
-@keyframes toast-in { from { opacity: 0; transform: translate(-50%, 10px); } }
+@keyframes toast-in { from { opacity: 0; transform: translate(-50%, 14px) scale(0.94); } }
 
 /* ---------- Aşağı çekip yenileme ---------- */
 .ptr { position: fixed; top: max(8px, env(safe-area-inset-top)); left: 50%; z-index: 40; width: 40px; height: 40px; border-radius: 50%; background: var(--raised); color: var(--text); border: 1px solid var(--line); box-shadow: 0 4px 14px rgba(0, 0, 0, 0.18); display: flex; align-items: center; justify-content: center; pointer-events: none; }
@@ -4169,20 +4206,130 @@ function replaceHash(hash) {
 const NAV = [
   ['/', 'home', 'Ana sayfa'],
   ['/sorular', 'stack', 'Sorular'],
-  ['/ekle', 'plus', 'Ekle'],
   ['/tekrar', 'repeat', 'Tekrar'],
   ['/ayarlar', 'settings', 'Ayarlar'],
 ];
 const dueBadge = h('span.badge', { hidden: true });
+const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
+
+/* Alt menü: cam hap + yanında Ekle düğmesi. Hap seçili sekmeye kayar, parmakla sürüklenir,
+   aşağı kaydırınca menü seçili sekmenin kabarcığına küçülür. */
+const navPill = h('span.nav-pill', { 'aria-hidden': 'true' });
+const navTabEls = NAV.map(([to, ic, label]) =>
+  h('a.nav-tab', { href: '#' + to, draggable: 'false' }, h('span.ico', icon(ic, 22), to === '/tekrar' && dueBadge), h('span.lbl', label)));
+const navTrack = h('div.nav-track', navPill, navTabEls);
+const navTabs = h('div.nav-tabs', navTrack);
+const navAdd = h('a.nav-add', { href: '#/ekle', 'aria-label': 'Soru ekle', title: 'Soru ekle', draggable: 'false' }, icon('plus', 26, { stroke: 2.2 }));
+navEl.append(navTabs, navAdd);
+let navIndex = -1;
+let navCollapsed = false;
+
+function navMetrics() {
+  const H = navAdd.offsetWidth || 62;
+  const trackW = Math.max(H * NAV.length, Math.min(420, navEl.clientWidth - H - 10));
+  return { H, trackW, tabW: trackW / NAV.length };
+}
+/** Hap ve kaydırma konumlarını hesaplar. `pillX` verilirse hap oraya (sürüklerken parmağın altına) gelir. */
+function layoutNav(pillX) {
+  const { H, trackW, tabW } = navMetrics();
+  const i = Math.max(0, navIndex);
+  const pw = navCollapsed ? H - 10 : tabW - 8;
+  const st = navEl.style;
+  st.setProperty('--track-w', trackW + 'px');
+  st.setProperty('--shift', (navCollapsed ? -(i * tabW + tabW / 2 - H / 2) : 0) + 'px');
+  st.setProperty('--pill-w', pw + 'px');
+  st.setProperty('--pill-x', (pillX ?? i * tabW + (tabW - pw) / 2) + 'px');
+  navEl.classList.toggle('no-active', navIndex < 0);
+}
+function setNavCollapsed(v) {
+  if (v === navCollapsed) return;
+  navCollapsed = v;
+  navEl.classList.toggle('collapsed', v);
+  layoutNav();
+}
 function drawNav(path) {
-  fill(navEl, 
-    ...NAV.map(([to, ic, label]) => {
-      const active = path === to || (to === '/sorular' && path.startsWith('/soru/'));
-      const add = to === '/ekle';
-      return h('a' + (add ? '.nav-add' : '') + (active ? '.active' : ''), { href: '#' + to, 'aria-current': active ? 'page' : null },
-        h('span.ico', icon(ic, add ? 24 : 22, add ? { stroke: 2.2 } : {}), to === '/tekrar' && dueBadge), label);
-    }),
-  );
+  const prev = navIndex;
+  navIndex = NAV.findIndex(([to]) => path === to || (to === '/sorular' && path.startsWith('/soru/')));
+  navTabEls.forEach((a, i) => {
+    a.classList.toggle('active', i === navIndex);
+    if (i === navIndex) a.setAttribute('aria-current', 'page');
+    else a.removeAttribute('aria-current');
+  });
+  navCollapsed = false;
+  navEl.classList.remove('collapsed');
+  layoutNav();
+  // Hap yeni sekmeye giderken yolda hafifçe esner
+  if (prev >= 0 && navIndex >= 0 && prev !== navIndex && !reduceMotion.matches) {
+    navPill.animate([{ scale: '1 1' }, { scale: '1.22 0.86', offset: 0.35 }, { scale: '1 1' }], { duration: 480, easing: 'ease-out' });
+  }
+}
+function setupNav() {
+  let drag = null;
+  let swallowClick = false;
+  const tabAt = (x) => {
+    const { tabW } = navMetrics();
+    return Math.max(0, Math.min(NAV.length - 1, Math.floor((x - navTrack.getBoundingClientRect().left) / tabW)));
+  };
+  navTabs.addEventListener('pointerdown', (e) => {
+    if (navCollapsed || e.button > 0) return;
+    drag = { id: e.pointerId, x0: e.clientX, on: false, hi: null };
+  });
+  navTabs.addEventListener('pointermove', (e) => {
+    if (!drag || e.pointerId !== drag.id) return;
+    if (!drag.on) {
+      if (Math.abs(e.clientX - drag.x0) < 8) return;
+      drag.on = true;
+      navTabs.setPointerCapture(e.pointerId);
+      navEl.classList.add('dragging');
+    }
+    const { trackW, tabW } = navMetrics();
+    const pw = tabW - 8;
+    const left = navTrack.getBoundingClientRect().left;
+    layoutNav(Math.max(0, Math.min(trackW - pw, e.clientX - left - pw / 2)));
+    drag.hi = tabAt(e.clientX);
+    navTabEls.forEach((a, i) => a.classList.toggle('hover', i === drag.hi));
+  });
+  const endDrag = (e, cancel) => {
+    if (!drag || e.pointerId !== drag.id) return;
+    const d = drag;
+    drag = null;
+    if (!d.on) return;
+    navEl.classList.remove('dragging');
+    navTabEls.forEach((a) => a.classList.remove('hover'));
+    swallowClick = true;
+    setTimeout(() => (swallowClick = false), 80);
+    if (cancel || d.hi == null || d.hi === navIndex) return layoutNav();
+    navIndex = d.hi;
+    layoutNav();
+    navigator.vibrate?.(8);
+    go(NAV[d.hi][0]);
+  };
+  navTabs.addEventListener('pointerup', (e) => endDrag(e));
+  navTabs.addEventListener('pointercancel', (e) => endDrag(e, true));
+  navTabs.addEventListener('click', (e) => {
+    if (swallowClick) {
+      e.preventDefault();
+      e.stopPropagation();
+    } else if (navCollapsed) {
+      // Küçükken kabarcığa dokununca önce menü açılır
+      e.preventDefault();
+      setNavCollapsed(false);
+    }
+  }, true);
+  navTabs.addEventListener('contextmenu', (e) => e.preventDefault());
+
+  // Aşağı kaydırınca küçül, yukarı kaydırınca aç
+  let lastY = window.scrollY;
+  window.addEventListener('scroll', () => {
+    const y = window.scrollY;
+    const dy = y - lastY;
+    if (Math.abs(dy) < 8) return;
+    lastY = y;
+    if (dy > 0 && y > 140) setNavCollapsed(true);
+    else if (dy < 0) setNavCollapsed(false);
+  }, { passive: true });
+  window.addEventListener('resize', () => layoutNav());
+  layoutNav();
 }
 async function updateDueBadge() {
   const n = await db.questions.where('nextReviewAt').belowOrEqual(endOfToday()).filter((q) => q.deleted === 0 && q.status === 'open').count();
@@ -4210,12 +4357,28 @@ async function render() {
   appEl.classList.toggle('no-nav', focus);
   drawNav(path);
   fill(mainEl, );
-  const restore = Date.now() - popAt < 400 ? scrollMem.get(currentHash) : null;
+  const back = Date.now() - popAt < 400;
+  const restore = back ? scrollMem.get(currentHash) : null;
   if (path !== lastPath || restore == null) window.scrollTo(0, 0);
   lastPath = path;
   const hashAtStart = currentHash;
+  // Liste ilk açılışta sırayla gelsin; sonradan (senkron, filtre) yeniden çizilince tekrar oynamasın
+  mainEl.classList.remove('no-anim');
+  clearTimeout(render.animT);
+  render.animT = setTimeout(() => mainEl.classList.add('no-anim'), 700);
   try {
-    await fn(mainEl, params, query);
+    const done = fn(mainEl, params, query);
+    // Sayfa geçişi: ileri giderken hafifçe yukarı kayarak, geri gelirken yandan süzülerek
+    const page = mainEl.querySelector(':scope > .page');
+    if (page && !reduceMotion.matches) {
+      page.animate(
+        back
+          ? [{ opacity: 0, translate: '-14px 0' }, { opacity: 1, translate: '0 0' }]
+          : [{ opacity: 0, translate: '0 10px' }, { opacity: 1, translate: '0 0' }],
+        { duration: 260, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)' },
+      );
+    }
+    await done;
   } catch (e) {
     console.error(e);
     fill(mainEl, h('div.page', h('div.error-box', h('p', 'Bir hata oluştu: ' + e.message), h('button.btn.small', { onClick: () => location.reload() }, 'Yeniden yükle'))));
@@ -4292,6 +4455,7 @@ function setupPullToRefresh() {
     return;
   }
   on('data', debounce(updateDueBadge, 100));
+  setupNav();
   await render();
   updateDueBadge();
   setupPullToRefresh();
