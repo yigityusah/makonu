@@ -427,6 +427,16 @@ input[type='color'] { width: 36px; height: 36px; border: 1px solid var(--line); 
 .question-img { width: 100%; background: #fff; border-radius: var(--rc); border: 1px solid var(--line); cursor: zoom-in; display: block; }
 .question-img.placeholder { aspect-ratio: 4 / 3; display: flex; align-items: center; justify-content: center; color: var(--muted); }
 .photo-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: -4px; }
+/* Soru fotoğrafını döndürme (tekrar ekranı, PDF önizleme) */
+.rot-row { display: flex; justify-content: flex-end; gap: 4px; margin-top: -6px; }
+.rot-btn.small { padding: 6px; color: var(--muted); border: 1px solid var(--line); background: var(--card, transparent); }
+.rot-btn.small:disabled { opacity: 0.5; }
+.answer-line { font-size: 1.05rem; margin: 0 0 4px; }
+.answer-line b { color: var(--success, #1e8a5a); font-size: 1.25rem; }
+.pdf-tile { border: 1px solid var(--line); border-radius: var(--rc); overflow: hidden; background: var(--card, transparent); }
+.pdf-prev .thumb img { object-fit: contain; object-position: center; }
+.pdf-tile-bar { display: flex; align-items: center; gap: 4px; padding: 4px 6px 4px 10px; }
+.pdf-tile-bar .grow { flex: 1; }
 .status-line { font-size: 0.84rem; color: var(--muted); }
 .sol-img-wrap { display: flex; flex-direction: column; gap: 4px; }
 .ai-buttons { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
@@ -1167,6 +1177,37 @@ async function setQuestionImage(id, image) {
   await updateQuestion(id, { imageId });
   if (q.imageId) await db.images.delete(q.imageId).catch(() => {});
 }
+/** Soru fotoğrafını kalıcı olarak döndürür (tekrar, PDF ve diğer cihaz da döndürülmüş hâlini görür). Yeni fotoğraf kimliğini döndürür. */
+async function rotateQuestionImage(id, deg) {
+  const q = await db.questions.get(id);
+  const b = q && (await getImageBlob(q.imageId));
+  if (!b) throw new Error('Fotoğraf bu cihazda yok');
+  await setQuestionImage(id, await rotateBlob(b, deg));
+  return (await db.questions.get(id))?.imageId;
+}
+/** Sola / sağa döndür düğmeleri. onRotated(yeniFotoğrafKimliği) döndürme kaydedilince çağrılır. */
+function rotateButtons(getId, onRotated, { small = false } = {}) {
+  let busy = false;
+  const run = async (deg, btn) => {
+    if (busy) return;
+    busy = true;
+    btn.disabled = true;
+    try {
+      const imageId = await rotateQuestionImage(getId(), deg);
+      await onRotated?.(imageId);
+    } catch (e) {
+      toast('Döndürülemedi: ' + e.message);
+    } finally {
+      busy = false;
+      btn.disabled = false;
+    }
+  };
+  const cls = small ? 'button.icon-btn.rot-btn.small' : 'button.btn.small';
+  return [
+    h(cls, { type: 'button', 'aria-label': 'Sola döndür', title: 'Sola döndür', onClick: (e) => run(-90, e.currentTarget) }, icon('rotL', small ? 18 : 16), !small && 'Sola'),
+    h(cls, { type: 'button', 'aria-label': 'Sağa döndür', title: 'Sağa döndür', onClick: (e) => run(90, e.currentTarget) }, icon('rotR', small ? 18 : 16), !small && 'Sağa'),
+  ];
+}
 const deleteQuestion = (id) => updateQuestion(id, { deleted: 1 });
 async function saveSubject(s) {
   const now = Date.now();
@@ -1233,6 +1274,27 @@ async function compressBlob(blob) {
   const img = await loadImage(blob);
   try {
     return await canvasToBlob(scaleCanvas(img));
+  } finally {
+    URL.revokeObjectURL(img.src);
+  }
+}
+/** Fotoğrafı 90 derecenin katları kadar döndürür (deg: -90 sola, 90 sağa, 180 ters). */
+async function rotateBlob(blob, deg) {
+  const img = await loadImage(blob);
+  try {
+    const w = img.naturalWidth;
+    const hh = img.naturalHeight;
+    const quarter = Math.abs(deg) % 180 === 90;
+    const c = document.createElement('canvas');
+    c.width = quarter ? hh : w;
+    c.height = quarter ? w : hh;
+    const ctx = c.getContext('2d');
+    ctx.fillStyle = '#fff';
+    ctx.fillRect(0, 0, c.width, c.height);
+    ctx.translate(c.width / 2, c.height / 2);
+    ctx.rotate((deg * Math.PI) / 180);
+    ctx.drawImage(img, -w / 2, -hh / 2);
+    return await canvasToBlob(c, 0.9);
   } finally {
     URL.revokeObjectURL(img.src);
   }
@@ -3260,6 +3322,7 @@ async function pageDetail(main, [id]) {
       if (b) openEditor('question', b);
       else toast('Fotoğraf bu cihazda yok');
     } }, icon('crop', 16), 'Yeniden kırp'),
+    rotateButtons(() => q.id),
     pickFile('question', 'Fotoğrafı değiştir', 'image'));
 
   // Durum
@@ -3863,12 +3926,13 @@ async function reviewSession(root, alive) {
     const reveal = () => {
       if (solutionBox.dataset.open) return;
       solutionBox.dataset.open = '1';
-      fill(solutionBox, 
+      fill(solutionBox,
         h('div.card',
+          q.answer && h('p.answer-line', 'Doğru cevap: ', h('b', q.answer)),
           solUrl && h('img.question-img', { src: solUrl, alt: 'Çözüm', onClick: () => openViewer(solUrl) }),
           q.solutionNote && h('p.pre', q.solutionNote),
           q.aiSolution && markdown(q.aiSolution),
-          !hasSolution && h('p.muted', 'Bu soruya henüz çözüm eklemedin.'),
+          !hasSolution && h('p.muted', q.answer ? 'Çözüm fotoğrafı ya da notu eklemedin; istersen yapay zekâya sorabilirsin.' : 'Bu soruya henüz cevap ya da çözüm eklemedin.'),
           h('button.btn.primary.block', { onClick: (e) => {
             const btn = e.currentTarget;
             btn.disabled = true;
@@ -3877,7 +3941,8 @@ async function reviewSession(root, alive) {
           h('a.link.small', { href: `#/soru/${q.id}` }, 'Soruyu aç (çözüm ekle, başka istem seç)')),
       );
     };
-    solutionBox.append(h('button.btn.block', { onClick: reveal }, hasSolution ? [icon('bulb', 18), 'Çözümü göster'] : 'Çözüm eklenmemiş — kontrol et'));
+    solutionBox.append(h('button.btn.block', { onClick: reveal },
+      hasSolution ? [icon('bulb', 18), 'Çözümü göster'] : q.answer ? [icon('bulb', 18), 'Cevabı göster'] : 'Cevap ve çözüm eklenmemiş'));
 
     /** Cevabı kaydeder (takvim, sayaçlar, geri alma kaydı); ekranı ilerletmez. Gösterilecek mesajı döndürür. */
     const record = async (known) => {
@@ -3916,6 +3981,10 @@ async function reviewSession(root, alive) {
       answering = true;
       advance(await record(known));
     };
+
+    // Soru fotoğrafı: ters çekildiyse altındaki düğmelerle kalıcı olarak döndürülür
+    let qUrl = url;
+    const qImg = url ? h('img.question-img', { src: url, alt: 'Soru', onClick: () => openViewer(qUrl) }) : null;
 
     // Doğru şık kayıtlıysa: optik form baloncuklarından seç, uygulama kontrol etsin
     const verdict = h('p.verdict', { 'aria-live': 'polite' });
@@ -3959,7 +4028,15 @@ async function reviewSession(root, alive) {
       h('p.review-meta', dot(subj?.color), subj?.name ?? '', q.topic && h('span', '· ' + q.topic), q.source && h('span.muted', '· ' + q.source),
         q.exam && h('span.tag.ex', q.exam), q.kind && h('span.tag', kindLabel(q.kind)),
         h('span.tag', { style: { color: ZONES[zoneOf(q)].color, borderColor: ZONES[zoneOf(q)].color } }, ZONES[zoneOf(q)].name)),
-      url ? h('img.question-img', { src: url, alt: 'Soru', onClick: () => openViewer(url) }) : h('div.question-img.placeholder', 'Fotoğraf bu cihazda yok'),
+      qImg ?? h('div.question-img.placeholder', 'Fotoğraf bu cihazda yok'),
+      qImg && h('div.rot-row', rotateButtons(() => q.id, async (imageId) => {
+        q.imageId = imageId;
+        const u = await imageURL(imageId);
+        if (u && alive()) {
+          qUrl = u;
+          qImg.src = u;
+        }
+      }, { small: true })),
       q.note && h('p.muted.small', 'Notun: ' + q.note),
       solutionBox,
       q.answer
@@ -4090,9 +4167,58 @@ async function pageExport(main, _p, query) {
     } }), 'Cevapları ve çözümleri ekle (şık, fotoğraf, not, yapay zekâ)'),
     solEnd);
 
+  // Önizleme: ters çekilmiş soruları PDF'ten önce döndür (kalıcı kaydedilir)
+  const PREVIEW_STEP = 60;
+  let previewOpen = false;
+  let previewShown = PREVIEW_STEP;
+  let previewKey = '';
+  const previewBox = h('section.card');
+  const tile = (q, n) => {
+    const box = h('div.pdf-tile');
+    const draw = (imageId) =>
+      fill(box,
+        thumb(imageId),
+        h('div.pdf-tile-bar', h('b', n), h('span.grow'),
+          rotateButtons(() => q.id, (newId) => {
+            q.imageId = newId;
+            draw(newId);
+            pdf = null;
+            drawMake();
+          }, { small: true })));
+    draw(q.imageId);
+    return box;
+  };
+  function drawPreview(force = false) {
+    const l = list();
+    const key = l.map((q) => q.id).join(',');
+    if (!force && key === previewKey) return;
+    previewKey = key;
+    if (!l.length) return fill(previewBox, h('h2', 'Önizleme'), h('p.muted.small', 'Seçime uyan soru yok.'));
+    if (!previewOpen) {
+      fill(previewBox,
+        h('h2', 'Önizleme'),
+        h('p.muted.small', 'Ters ya da yan çekilmiş soruları burada döndürebilirsin; döndürme kaydedilir, tekrarda da düzgün görünür.'),
+        h('button.btn.block', { onClick: () => {
+          previewOpen = true;
+          drawPreview(true);
+        } }, icon('rotR', 18), `${l.length} soruyu gör ve döndür`));
+      return;
+    }
+    const shown = l.slice(0, previewShown);
+    fill(previewBox,
+      h('h2', 'Önizleme'),
+      h('p.muted.small', 'Döndürmek için soru altındaki oklara dokun. Döndürme kaydedilir.'),
+      h('div.grid.pdf-prev', shown.map((q, i) => tile(q, i + 1))),
+      l.length > shown.length && h('button.btn.block', { onClick: () => {
+        previewShown += PREVIEW_STEP;
+        drawPreview(true);
+      } }, `Daha fazla göster (${l.length - shown.length} soru daha)`));
+  }
+
   const makeBox = h('div', { style: { display: 'flex', flexDirection: 'column', gap: '12px' } });
   const fileName = () => `${opts.title.replace(/[\\/:*?"<>|]/g, '') || 'sorular'} ${new Date().toLocaleDateString('tr-TR').replace(/\./g, '-')}.pdf`;
   function drawMake() {
+    drawPreview();
     const l = list();
     fill(makeBox, 
       !preset && h('p', h('b', l.length), ' soru seçildi.'),
@@ -4123,7 +4249,7 @@ async function pageExport(main, _p, query) {
       if (alive()) drawMake();
     }
   }
-  main.append(h('div.page', topbar('PDF oluştur', { back: true }), which, look, makeBox));
+  main.append(h('div.page', topbar('PDF oluştur', { back: true }), which, look, previewBox, makeBox));
   drawWhich();
   drawMake();
   onData(async () => {
