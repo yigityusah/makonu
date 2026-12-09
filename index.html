@@ -598,6 +598,10 @@ details summary { cursor: pointer; font-weight: 600; margin-bottom: 8px; }
 .plan-nums{display:grid;grid-template-columns:repeat(auto-fill,minmax(40px,1fr));gap:6px}
 .num{height:38px;border-radius:var(--rc);border:1px solid var(--line);background:var(--raised);color:var(--text);font-family:var(--display);font-weight:700;font-size:.9rem;cursor:pointer;padding:0}
 .num.on{background:var(--primary);border-color:var(--primary);color:var(--on-primary)}
+.test-linker{flex-basis:100%;display:grid;gap:8px;border:1px solid var(--line);border-radius:var(--rc);padding:8px 10px;background:var(--raised)}
+.test-linker summary{cursor:pointer;font-weight:600;font-size:.88rem}
+.test-linker[open]{padding-bottom:10px}.test-linker [hidden]{display:none}
+.linker-row{display:flex;gap:8px;align-items:center;min-width:0}.linker-row input{flex:1;min-width:0}
 .today-label{align-self:center;font-size:.72rem;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);margin-right:2px}
 .chips.today[hidden]{display:none}
 </style>
@@ -3587,6 +3591,73 @@ const testRecordings = {
   'tytmat-den-anilpr#19':['Denemeler','Deneme 20','ndnJElLt8ns'],
   'brd-orbital-ayt-kimya-ferrum-21-x-13-brans-denemeleri#20':['Denemeler','Deneme 21','F_BDc1BP-_M']
 };
+/*
+ * Testi yayınevi sitesine bağlama. Fernus tabanlı çözüm siteleri (Bilgi Sarmal, Orijinal, Limit, Hız ve Renk…)
+ * her videoda "Paylaş" ile ...?action=source_list&id=TEST&video=SIRA linki verir. Bir sorunun linki
+ * yapıştırılınca testin kimliği öğrenilir; diğer sorular için sadece video sırası değiştirilir.
+ */
+const testLinkKey = (test) => 'makonu-test-link:'+JSON.stringify([test.ref,test.book,test.test]);
+function parseVideoLink(text) {
+  const m = String(text ?? '').match(/https:\/\/[^\s"'<>]+/);
+  const url = m && webLink(m[0].replace(/[)\].,;]+$/,''));
+  if (!url) return null;
+  const u = new URL(url), v = u.searchParams.get('video');
+  return /^\d+$/.test(v || '') ? { url: u.href, video: Number(v) } : null;
+}
+function testLinkURL(test, n) {
+  const saved = readPlan(testLinkKey(test));
+  const url = webLink(saved.url);
+  if (!url || !Number.isInteger(saved.offset)) return '';
+  const index = n - 1 + saved.offset;
+  if (index < 0) return '';
+  const u = new URL(url);
+  u.searchParams.set('video', String(index));
+  return u.href;
+}
+function testLinker(test, n, linked, fernus) {
+  const field = h('input', { type: 'url', placeholder: 'Kopyaladığın paylaşma linki', 'aria-label': 'Paylaşma linki', autocomplete: 'off' });
+  const qn = h('input', { type: 'number', min: 1, step: 1, inputmode: 'numeric', 'aria-label': 'Linkin soru numarası', placeholder: 'Soru no' });
+  const ask = h('label.field', { hidden: true }, h('span', 'Bu link kaçıncı sorunun videosu?'), qn);
+  const take = (text) => {
+    const v = parseVideoLink(text);
+    ask.hidden = !v;
+    if (!v) return false;
+    field.value = v.url;
+    qn.value = v.video + 1;
+    return true;
+  };
+  field.oninput = () => take(field.value);
+  const refresh = (el) => fill(el.closest('.photo-actions'), solutionLinks(test, n));
+  const paste = h('button.btn.small', { type: 'button', onClick: async () => {
+    try {
+      if (!take(await navigator.clipboard.readText())) toast('Panoda video linki yok. Sitede bir soru videosunda Paylaş’a dokunup tekrar dene.');
+    } catch {
+      toast('Panoya erişilemedi; linki kutuya yapıştır.');
+      field.focus();
+    }
+  } }, 'Panodan yapıştır');
+  const save = h('button.btn.small.primary', { type: 'button', onClick: (e) => {
+    const v = parseVideoLink(field.value), q = Number(qn.value);
+    if (!v) return toast('Bu linkte video sırası yok. Sitede bir soru videosunu açıp Paylaş’a dokun.');
+    if (!Number.isInteger(q) || q < 1) return toast('Linkin kaçıncı soru olduğunu yaz.');
+    try { localStorage.setItem(testLinkKey(test), JSON.stringify({ url: v.url, offset: v.video - (q - 1) })); }
+    catch { return toast('Kaydedilemedi.'); }
+    refresh(e.currentTarget);
+    toast('Test bağlandı; artık her soru doğrudan açılır');
+  } }, 'Kaydet');
+  const remove = linked && h('button.btn.small', { type: 'button', onClick: (e) => {
+    localStorage.removeItem(testLinkKey(test));
+    refresh(e.currentTarget);
+    toast('Test bağlantısı kaldırıldı');
+  } }, 'Bağlantıyı kaldır');
+  return h('details.test-linker', { open: !linked && fernus },
+    h('summary', linked ? 'Test bağlantısını değiştir' : 'Soruya doğrudan gitmek için testi bağla (bir kez)'),
+    !linked && h('ol.steps.small',
+      h('li', 'Yayınevi düğmesiyle siteyi aç ve bu testi bul.'),
+      h('li', 'Herhangi bir sorunun videosunu aç, ', h('b', 'Paylaş'), '’a dokun (link kopyalanır).'),
+      h('li', 'Buraya dön, ', h('b', 'Panodan yapıştır'), '’a dokun ve kaydet.')),
+    h('div.linker-row', field, paste), ask, h('div.linker-row', save, remove));
+}
 function solutionLinks(test, number) {
   const query = [test.book,test.topic,test.test,'soru '+number,'video çözüm'].filter(Boolean).join(' ');
   const search = encodeURIComponent(query);
@@ -3595,7 +3666,8 @@ function solutionLinks(test, number) {
   const times = row && row[0]===test.topic && row[1]===test.test && row[3].length===test.count && row[3][number-1];
   const video = times && row[2][times[0]];
   const saved = readPlan(questionLinkKey(test,number));
-  const site = webLink(saved.site) || (video && 'https://kitapbulal.com/Embed/'+video+'?start='+times[1]+'&end='+times[2]+'&autoplay=0');
+  const learned = testLinkURL(test, number);
+  const site = webLink(saved.site) || learned || (video && 'https://kitapbulal.com/Embed/'+video+'?start='+times[1]+'&end='+times[2]+'&autoplay=0');
   const yt = youtubeURL(saved.youtube) || (video && 'https://www.youtube.com/watch?v='+video+'&t='+times[1]+'s');
   const clip = test.builtin && testRecordings[test.ref];
   const testVideo = clip && clip[0] === test.topic && clip[1] === test.test && 'https://www.youtube.com/watch?v='+clip[2];
@@ -3609,6 +3681,7 @@ function solutionLinks(test, number) {
     publisher && button(label,publisher),
     !yt && button('YouTube’da ara','https://www.youtube.com/results?search_query='+search),
     !site && button('Web’de video ara','https://www.google.com/search?tbm=vid&q='+encodeURIComponent(query+' -site:youtube.com -site:youtu.be')),
+    !video && publisher && !publisher.includes('play.google.com/') && testLinker(test, number, !!learned, /frns\.in|fernus|hizverenk/.test(publisher)),
     linkEditor(test,number,saved)
   ];
 }
