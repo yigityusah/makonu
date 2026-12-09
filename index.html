@@ -586,6 +586,20 @@ details summary { cursor: pointer; font-weight: 600; margin-bottom: 8px; }
   *, *::before, *::after { animation-duration: 0.01ms !important; animation-delay: 0s !important; transition-duration: 0.01ms !important; }
 }
 .plan-solutions{display:grid;gap:8px;min-width:0}.plan-solutions select,.plan-solutions input{width:100%;min-width:0}.plan-solutions [hidden]{display:none}.plan-solutions p:empty,.plan-solutions .photo-actions:empty{display:none}
+.plan-list{display:grid;gap:6px;min-width:0}
+.plan-list[hidden],.plan-picked[hidden],.plan-nums[hidden],.plan-more[hidden]{display:none}
+.plan-item{display:grid;gap:2px;text-align:left;width:100%;min-width:0;padding:9px 12px;border:1px solid var(--line);border-radius:var(--rc);background:var(--raised);color:var(--text);font:inherit;cursor:pointer}
+.plan-item b{font-size:.9rem;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.plan-item small{color:var(--muted);font-size:.76rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.plan-item.on{border-color:var(--primary);box-shadow:inset 0 0 0 1px var(--primary)}
+.plan-picked{display:flex;gap:8px;align-items:center;min-width:0}.plan-picked .plan-item{flex:1;cursor:default}
+.plan-more summary{cursor:pointer;font-size:.88rem;font-weight:600;padding:4px 0}
+.plan-more[open]{display:grid;gap:8px}.plan-more .plan-list{max-height:50vh;overflow-y:auto}
+.plan-nums{display:grid;grid-template-columns:repeat(auto-fill,minmax(40px,1fr));gap:6px}
+.num{height:38px;border-radius:var(--rc);border:1px solid var(--line);background:var(--raised);color:var(--text);font-family:var(--display);font-weight:700;font-size:.9rem;cursor:pointer;padding:0}
+.num.on{background:var(--primary);border-color:var(--primary);color:var(--on-primary)}
+.today-label{align-self:center;font-size:.72rem;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);margin-right:2px}
+.chips.today[hidden]{display:none}
 </style>
 </head>
 <body>
@@ -2160,7 +2174,7 @@ function answerBubbles(value, onChange, label = 'Doğru cevap') {
  * `value` nesnesini yerinde günceller ve her değişiklikte onChange(value) çağırır.
  * Daha önce yazılan konu ve kaynaklar tek dokunuşla seçilebilir.
  */
-function questionForm(value, onChange, { subjects, questions }) {
+function questionForm(value, onChange, { subjects, questions, planHints }) {
   const set = (patch) => {
     Object.assign(value, patch);
     onChange(value);
@@ -2179,6 +2193,20 @@ function questionForm(value, onChange, { subjects, questions }) {
     list: 'topic-list', value: value.topic, placeholder: 'ör. Türev, Hareket, Paragraf', autocomplete: 'off',
     onInput: (e) => {
       set({ topic: e.target.value });
+      markTopic();
+      today.draw();
+    },
+  });
+  const sourceInput = h('input', { list: 'source-list', value: value.source, placeholder: 'ör. 345 TYT Mat, Deneme 5', autocomplete: 'off', onInput: (e) => {
+    set({ source: e.target.value });
+    today.draw();
+  } });
+  const today = todayHints(planHints, {
+    subjectName: () => subjects.find((x) => x.id === value.subjectId)?.name,
+    get: (f) => value[f],
+    set: (f, v) => {
+      (f === 'topic' ? topicInput : sourceInput).value = v;
+      set({ [f]: v });
       markTopic();
     },
   });
@@ -2224,12 +2252,14 @@ function questionForm(value, onChange, { subjects, questions }) {
       set({ subjectId: id });
       drawTopics();
       drawExamHint();
+      today.draw();
     } })),
     h('label.field', h('span', 'Konu'), topicInput, topicList),
+    today.topics,
     topicChips,
-    h('label.field', h('span', 'Kaynak'),
-      h('input', { list: 'source-list', value: value.source, placeholder: 'ör. 345 TYT Mat, Deneme 5', autocomplete: 'off', onInput: (e) => set({ source: e.target.value }) }),
+    h('label.field', h('span', 'Kaynak'), sourceInput,
       h('datalist', { id: 'source-list' }, sources.map((s) => h('option', { value: s })))),
+    today.sources,
     h('div.field-row',
       h('div.field', h('span', 'Sınav'), toggleChips(EXAMS, value.exam ?? '', (v) => {
         set({ exam: v });
@@ -3448,24 +3478,97 @@ function publisherVideo(book, solutions) {
   if (supplied && !supplied.startsWith('https://drive.google.com/')) return supplied;
   return publisherPages.find(([prefix]) => name.startsWith(prefix))?.[1] || '';
 }
-async function planTests(bookId) {
+const fold = (v) => String(v ?? '').toLocaleLowerCase('tr').normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/ı/g,'i').trim();
+function planDate() {
   const now = new Date();
-  const date = [now.getFullYear(), String(now.getMonth()+1).padStart(2,'0'), String(now.getDate()).padStart(2,'0')].join('-');
-  const tasks = Object.values(readPlan(planKey).T || {}).filter(t => t?.date === date && ['sb','den'].includes(t.cat));
-  const custom = readPlan(planKey+'-k');
-  const catalog = new Map([...(await getPlanCatalog()), ...(custom.s || [])].filter(s=>s && ['sb','den'].includes(s.type) && Array.isArray(s.items)).map(s => [s.id,s]));
-  const book = catalog.get(bookId);
-  const refs = book ? book.items.map((_,i)=>book.id+'#'+i) : [...new Set(tasks.flatMap(t => Array.isArray(t.refs) ? t.refs : []))];
+  return [now.getFullYear(), String(now.getMonth()+1).padStart(2,'0'), String(now.getDate()).padStart(2,'0')].join('-');
+}
+function refParts(ref) {
+  ref = String(ref);
+  const i = ref.lastIndexOf('#');
+  return i < 0 ? [ref,''] : [ref.slice(0,i), ref.slice(i+1)];
+}
+/** Makoç kaynakları: hazır katalog + Makoç'ta kendi eklediğin kitaplar. */
+async function planSources() {
+  const own = (readPlan(planKey+'-k').s || []).filter(x => x && Array.isArray(x.items));
+  const ownIds = new Set(own.map(x => x.id));
+  const map = new Map([...(await getPlanCatalog()), ...own].filter(x => x && x.id && Array.isArray(x.items)).map(x => [x.id,x]));
+  return { map, ownIds };
+}
+function planTest(src, index, builtin) {
+  const row = src?.items?.[index];
+  if (!row) return null;
+  return { ref:src.id+'#'+index, book:src.name, topic:row[0], test:row[1], pages:row[2], count:Number(row[3]) || 0,
+    exam:src.exam || '', ders:src.ders || '', type:src.type,
+    publisher:(builtin && threeDBooks[src.id]) || publisherVideo(src.name,src.solutionsUrl), builtin };
+}
+const todayTasks = () => { const d = planDate(); return Object.values(readPlan(planKey).T || {}).filter(t => t && t.date === d && !t.deleted); };
+/** Bugünkü Makoç planındaki soru bankası ve deneme testleri. */
+async function planTests() {
+  const tasks = todayTasks().filter(t => ['sb','den'].includes(t.cat));
+  const { map, ownIds } = await planSources();
+  const refs = [...new Set(tasks.flatMap(t => Array.isArray(t.refs) ? t.refs : []))];
   const tests = [];
   for (const ref of refs) {
-    const [id,index] = String(ref).split('#');
-    const src = catalog.get(id), row = src?.items?.[index];
-    if (!row) continue;
-    const builtin = !(custom.s || []).some(s => s.id === id);
-    tests.push({ ref, book:src.name, topic:row[0], test:row[1], pages:row[2], count:Number(row[3]) || 0,
-      publisher:(builtin && threeDBooks[id]) || publisherVideo(src.name,src.solutionsUrl), builtin });
+    const [id,index] = refParts(ref);
+    const src = map.get(id);
+    const t = src && ['sb','den'].includes(src.type) && planTest(src,index,!ownIds.has(id));
+    if (t) tests.push(t);
   }
-  return { tests, books:[...catalog.values()], missing: tests.length < refs.length };
+  return { tests, missing: tests.length < refs.length };
+}
+/** Arama için tüm kitapların tüm testleri. */
+async function allPlanTests() {
+  const { map, ownIds } = await planSources();
+  const list = [];
+  for (const src of map.values()) {
+    if (!['sb','den'].includes(src.type)) continue;
+    src.items.forEach((_,i) => {
+      const t = planTest(src,i,!ownIds.has(src.id));
+      if (t) list.push({ t, key: fold([src.name,t.topic,t.test].join(' ')) });
+    });
+  }
+  return list;
+}
+/** Bugünkü Makoç planındaki konular ve kaynaklar (soru formunda hızlı seçim için). */
+async function todayPlanHints() {
+  const tasks = todayTasks();
+  if (!tasks.length) return { topics: [], sources: [] };
+  const { map } = await planSources();
+  const topics = new Map(), sources = new Map();
+  const add = (m, name, from, extra) => {
+    name = typeof name === 'string' ? name.trim() : '';
+    if (name && name !== 'Denemeler' && !m.has(name)) m.set(name, { name, ders: from?.ders || '', ...extra });
+  };
+  for (const t of tasks) {
+    add(topics, t.konu, t);
+    for (const ref of Array.isArray(t.refs) ? t.refs : []) {
+      const [id,i] = refParts(ref);
+      const src = map.get(id);
+      if (src && src.type !== 'den') add(topics, src.items?.[i]?.[0], src);
+    }
+    if (['sb','den'].includes(t.cat)) add(sources, t.kaynak, t);
+  }
+  return { topics: [...topics.values()], sources: [...sources.values()] };
+}
+/** Konu / kaynak alanlarının altındaki "Bugün" çipleri. Seçili derse ait olanlar görünür. */
+function todayHints(planHints, { subjectName, get, set }) {
+  const topics = h('div.chips.small.wrap.today', { hidden: true });
+  const sources = h('div.chips.small.wrap.today', { hidden: true });
+  let hints = null;
+  const draw = () => {
+    if (!hints) return;
+    const subj = fold(subjectName());
+    for (const [box, list, field] of [[topics, hints.topics, 'topic'], [sources, hints.sources, 'source']]) {
+      const items = list.filter((x) => !subj || !x.ders || fold(x.ders) === subj);
+      box.hidden = !items.length;
+      const cur = String(get(field) ?? '').trim();
+      fill(box, h('span.today-label', 'Bugün'), items.map((x) =>
+        h('button.chip' + (cur === x.name ? '.on' : ''), { type: 'button', onClick: () => { set(field, x.name); draw(); } }, x.name)));
+    }
+  };
+  if (planHints) planHints.then((r) => { hints = r; draw(); }).catch(() => {});
+  return { topics, sources, draw };
 }
 function questionLinkKey(test,n) {
   return 'makonu-video-links:'+JSON.stringify([test.ref,test.book,test.topic,test.test,n]);
@@ -3527,69 +3630,119 @@ function linkEditor(test,n,saved) {
   }},'Kaydet');
   return h('details',h('summary','Çözüm bağlantısı ekle veya düzenle'),site,youtube,save);
 }
-function planSolutions(initial, changed) {
+const isDeneme = (t) => t?.type === 'den' || t?.topic === 'Denemeler';
+/**
+ * Makoç testinden video çözüm. Bugünkü testler dokunulabilir liste olarak gelir;
+ * başka kitaplar için arama var. Test seçilince soru numarasına dokunulur.
+ * onPick(test|null): test seçildiğinde (soru formunu doldurmak için).
+ */
+function planSolutions(initial, changed, { onPick } = {}) {
   let selection = initial?.ref ? initial : null;
-  let number = selection?.number || '';
+  let number = initial?.number || '';
   let generation = 0;
-  let bookId = '';
-  const books = h('select',{'aria-label':'Makoç kaynağı'});
-  const picker = h('select',{'aria-label':'Makoç testi'});
+  let today = [], note = '';
+  let searchList = null;
+  const list = h('div.plan-list');
+  const picked = h('div.plan-picked', { hidden: true });
+  const nums = h('div.plan-nums', { role: 'group', 'aria-label': 'Soru numarası' });
   const input = h('input',{type:'number',min:1,step:1,inputmode:'numeric',placeholder:'Soru no','aria-label':'Soru numarası',value:number});
   const links = h('div.photo-actions');
   const status = h('p.muted.small',{'aria-live':'polite'});
-  const open = h('a.btn.small',{href:'/makoc/',target:'_blank',rel:'noopener'},'Makoç’u aç');
-  const box = h('section.card.plan-solutions',h('h2','Makoç · Video çözüm'),books,picker,input,status,links);
-  let choices = new Map();
+  const search = h('input', { type: 'search', placeholder: 'Kitap, konu ya da test ara (ör. polinom test 2)', 'aria-label': 'Makoç testlerinde ara', autocomplete: 'off', enterkeyhint: 'search' });
+  const results = h('div.plan-list');
+  const more = h('details.plan-more', h('summary', 'Başka kaynaktan seç'), search, results);
+  const box = h('section.card.plan-solutions', h('h2','Makoç · Video çözüm'), picked, list, more, nums, input, status, links);
+
+  const body = (t) => [
+    h('b', isDeneme(t) ? t.test : [t.topic, t.test].filter(Boolean).join(' · ')),
+    h('small', [t.book, t.count ? t.count + ' soru' : '', t.pages ? 's. ' + t.pages : ''].filter(Boolean).join(' · ')),
+  ];
+  const item = (t) => h('button.plan-item' + (selection?.ref === t.ref ? '.on' : ''), { type: 'button', onClick: () => choose(t) }, body(t));
+  function current() {
+    const n = Number(number), limit = selection?.count;
+    return selection && Number.isInteger(n) && n > 0 && (!limit || n <= limit) ? { ...selection, number: n } : null;
+  }
   function renderLinks() {
-    input.hidden = !selection;
-    const limit = selection?.count;
-    if (limit) input.max = limit; else input.removeAttribute('max');
-    const n = Number(input.value);
-    const valid = selection && Number.isInteger(n) && n > 0 && (!limit || n <= limit);
-    fill(links,valid ? solutionLinks(selection,n) : []);
-    if (selection) fill(status,[selection.pages && 's. '+selection.pages, limit && limit+' soru',input.value && !valid && 'Geçerli bir soru numarası gir'].filter(Boolean).join(' · '));
-    return valid ? {...selection,number:n} : null;
+    const v = current();
+    fill(links, v ? solutionLinks(selection, v.number) : []);
+    if (selection) fill(status, number && !v ? 'Geçerli bir soru numarası gir' : !v ? 'Soru numarasına dokun' : '');
+    else fill(status, note, note && h('a.btn.small',{href:'/makoc/',target:'_blank',rel:'noopener'},'Makoç’u aç'));
   }
-  function commitSelection() {
-    const value = renderLinks();
-    if (changed) changed(value);
-  }
-  picker.onchange = () => {
-    selection = choices.get(picker.value) || null;
-    input.value = '';
-    fill(status,'');
-    commitSelection();
-  };
-  input.oninput = commitSelection;
-  async function refresh() {
-    const version = ++generation;
-    const result = await planTests(bookId);
-    const {tests,missing} = result;
-    if (version !== generation) return;
-    fill(books,h('option',{value:''},'Bugünkü plan'),h('optgroup',{label:'Tüm kaynaklar'},result.books.map(b=>h('option',{value:b.id},b.name))));
-    books.value = bookId;
-    choices = new Map(tests.map(t=>[t.ref,t]));
-    if (selection && !choices.has(selection.ref)) {
-      if (changed) choices.set(selection.ref,selection);
-      else { selection = null; input.value = ''; }
-    }
-    fill(picker,h('option',{value:''},bookId ? 'Kitaptan test seç' : 'Bugünkü testlerden seç'),[...choices.values()].map(t=>h('option',{value:t.ref},[t.book,t.topic,t.test].filter(Boolean).join(' · '))));
-    picker.disabled = false;
-    picker.value = selection?.ref || '';
-    picker.hidden = !choices.size;
-    if (!selection) fill(status,missing ? 'Bazı testlerin kitap bilgileri yüklenemedi. ' : !tests.length ? 'Bugünkü Makoç planında kayıtlı test görünmüyor. ' : '', (!tests.length || missing) && open);
+  function draw() {
+    const has = !!selection;
+    picked.hidden = !has;
+    if (has) fill(picked, h('div.plan-item.on', body(selection)), h('button.btn.small', { type: 'button', onClick: clear }, 'Değiştir'));
+    list.hidden = has || !today.length;
+    fill(list, h('span.today-label', 'Bugünkü testler'), today.map(item));
+    more.hidden = has;
+    const count = selection?.count || 0;
+    nums.hidden = !has || !count || count > 80;
+    input.hidden = !has || !nums.hidden;
+    if (input.max !== String(count || '')) count ? (input.max = count) : input.removeAttribute('max');
+    if (!nums.hidden) fill(nums, Array.from({ length: count }, (_, i) => i + 1).map((n) =>
+      h('button.num' + (Number(number) === n ? '.on' : ''), { type: 'button', 'aria-pressed': String(Number(number) === n), onClick: () => {
+        number = n;
+        input.value = n;
+        draw();
+        commit();
+      } }, n)));
     renderLinks();
   }
-  books.onchange = () => {
-    bookId = books.value;
-    selection = null;
+  const commit = () => changed && changed(current());
+  function choose(t) {
+    selection = { ...t };
+    number = '';
     input.value = '';
-    choices.clear();
-    picker.disabled = true;
-    commitSelection();
-    refresh();
-  };
+    more.open = false;
+    draw();
+    commit();
+    if (onPick) onPick(selection);
+  }
+  function clear() {
+    selection = null;
+    number = '';
+    input.value = '';
+    draw();
+    commit();
+    if (onPick) onPick(null);
+  }
+  input.oninput = () => { number = input.value; renderLinks(); commit(); };
+
+  function doSearch() {
+    if (!searchList) return;
+    const words = fold(search.value).split(/\s+/).filter(Boolean);
+    if (!words.length) return fill(results, h('p.muted.small', 'Kitap adı, konu ya da test numarası yaz.'));
+    // Sayılar tam eşleşsin: "test 2" → Test 12 / Test 20 gelmesin
+    const tests = words.map((w) => /^\d+$/.test(w) ? ((k) => new RegExp('(^|\\D)' + w + '(\\D|$)').test(k)) : ((k) => k.includes(w)));
+    const hits = [];
+    for (const x of searchList) {
+      if (tests.every((f) => f(x.key))) hits.push(x.t);
+      if (hits.length >= 60) break;
+    }
+    fill(results, hits.length ? hits.map(item) : h('p.muted.small', 'Eşleşen test yok.'));
+  }
+  search.oninput = doSearch;
+  more.addEventListener('toggle', async () => {
+    if (!more.open) return;
+    if (!searchList) {
+      fill(results, h('p.muted.small', 'Kitaplar yükleniyor…'));
+      searchList = await allPlanTests();
+      if (!searchList.length) { searchList = null; return fill(results, h('p.muted.small', 'Kitap listesi yüklenemedi; internet bağlantını kontrol et.')); }
+    }
+    doSearch();
+    search.focus();
+  });
+
+  async function refresh() {
+    const version = ++generation;
+    const { tests, missing } = await planTests();
+    if (version !== generation) return;
+    today = tests;
+    note = missing ? 'Bazı testlerin kitap bilgileri yüklenemedi.' : !tests.length ? 'Bugünkü Makoç planında test görünmüyor; aşağıdan başka kaynaktan seçebilirsin.' : '';
+    draw();
+  }
   box.addEventListener('plan-refresh',refresh);
+  draw();
   refresh();
   return box;
 }
@@ -4221,7 +4374,7 @@ const ADD_MODE_KEY = 'makonu-add-mode'; // 'quick' (varsayılan) ya da 'detail'
  * Hızlı ekle oturum bilgisi: ders, sınav, konu, kaynak ve kaynak türü bir kez seçilir,
  * sonraki fotoğraflarda sadece cevap anahtarı işaretlenir. `form` yerinde güncellenir.
  */
-function quickSetupSheet(form, { subjects, questions }) {
+function quickSetupSheet(form, { subjects, questions, planHints }) {
   return new Promise((resolve) => {
     let closed = false;
     let dismiss;
@@ -4238,7 +4391,21 @@ function quickSetupSheet(form, { subjects, questions }) {
       onInput: (e) => {
         form.topic = e.target.value;
         markTopic();
+        today.draw();
       } });
+    const sourceInput = h('input', { list: 'quick-sources', value: form.source, placeholder: 'ör. 345 TYT Mat, Deneme 5', autocomplete: 'off', onInput: (e) => {
+      form.source = e.target.value;
+      today.draw();
+    } });
+    const today = todayHints(planHints, {
+      subjectName: () => subjects.find((x) => x.id === form.subjectId)?.name,
+      get: (f) => form[f],
+      set: (f, v) => {
+        form[f] = v;
+        (f === 'topic' ? topicInput : sourceInput).value = v;
+        markTopic();
+      },
+    });
     const topicList = h('datalist', { id: 'quick-topics' });
     const markTopic = () => {
       for (const b of topicChips.children) b.classList.toggle('on', b.textContent === form.topic.trim());
@@ -4256,6 +4423,7 @@ function quickSetupSheet(form, { subjects, questions }) {
       const s = subjects.find((x) => x.id === form.subjectId);
       fill(examField, h('span', isBranched(s) ? `Sınav (${s.name} TYT / AYT klasörlerine ayrılır)` : 'Sınav'),
         toggleChips(EXAMS, form.exam ?? '', (v) => (form.exam = v), 'Sınav'));
+      today.draw();
     };
     const sources = [...new Set(questions.map((q) => q.source.trim()).filter(Boolean))].sort(trCompare);
     const okBtn = h('button.btn.primary', { onClick: () => {
@@ -4275,10 +4443,11 @@ function quickSetupSheet(form, { subjects, questions }) {
         } })),
         examField,
         h('label.field', h('span', 'Konu'), topicInput, topicList),
+        today.topics,
         topicChips,
-        h('label.field', h('span', 'Kaynak'),
-          h('input', { list: 'quick-sources', value: form.source, placeholder: 'ör. 345 TYT Mat, Deneme 5', autocomplete: 'off', onInput: (e) => (form.source = e.target.value) }),
+        h('label.field', h('span', 'Kaynak'), sourceInput,
           h('datalist', { id: 'quick-sources' }, sources.map((x) => h('option', { value: x })))),
+        today.sources,
         h('div.field', h('span', 'Kaynak türü'), toggleChips(KINDS, form.kind ?? '', (v) => (form.kind = v), 'Kaynak türü')),
         okBtn),
     );
@@ -4312,6 +4481,27 @@ async function pageCapture(main, _p, query) {
   let view = '';
   let mode = localStorage.getItem(ADD_MODE_KEY) === 'detail' ? 'detail' : 'quick';
   let setupDone = false; // hızlı ekle: bu ziyarette oturum bilgileri bir kez soruldu mu
+  const planHints = todayPlanHints(); // bugünkü Makoç konuları/kaynakları
+  let planTest = null; // seçili Makoç testi: sonraki sorularda da kalır, sadece soru no değişir
+  let formBox = null;
+  /** Makoç'tan test seçilince ders, sınav, konu, kaynak ve kaynak türünü doldur. */
+  const pickTest = (t) => {
+    planTest = t;
+    if (!t) return;
+    const s = subjects.find((x) => fold(x.name) === fold(t.ders));
+    const den = isDeneme(t);
+    Object.assign(form, {
+      subjectId: s?.id || form.subjectId,
+      exam: ['TYT', 'AYT'].includes(t.exam) ? t.exam : s && s.id !== form.subjectId ? '' : form.exam,
+      topic: den ? '' : t.topic,
+      source: den ? `${t.book} · ${t.test}` : t.book,
+      kind: den ? 'deneme' : 'banka',
+    });
+    if (view === 'quick') drawQuickInfo();
+    if (view === 'form' && formBox) fill(formBox, questionForm(form, () => {}, { subjects, questions, planHints }));
+    toast(form.subjectId ? 'Ders, konu ve kaynak testten dolduruldu' : 'Konu ve kaynak testten dolduruldu; dersi seç');
+  };
+  const planPanel = () => planSolutions(form.planSolution || planTest, (v) => { form.planSolution = v; }, { onPick: pickTest });
   const setMode = (m) => {
     mode = m;
     localStorage.setItem(ADD_MODE_KEY, m);
@@ -4323,7 +4513,7 @@ async function pageCapture(main, _p, query) {
   const openSetup = async () => {
     if (setupOpen) return;
     setupOpen = true;
-    await quickSetupSheet(form, { subjects, questions });
+    await quickSetupSheet(form, { subjects, questions, planHints });
     setupOpen = false;
     setupDone = true;
     if (form.subjectId) remember();
@@ -4477,8 +4667,8 @@ async function pageCapture(main, _p, query) {
         draw();
       } }),
       h('p.muted.small.center', 'Yeniden kırpmak için görsele dokun'),
-      planSolutions(form.planSolution,v => { form.planSolution = v; }),
-      questionForm(form, () => {}, { subjects, questions }),
+      planPanel(),
+      (formBox = h('div', questionForm(form, () => {}, { subjects, questions, planHints }))),
       h('div.sticky-actions', skipBtn, camBtn, saveBtn),
     );
   }
@@ -4530,7 +4720,7 @@ async function pageCapture(main, _p, query) {
       onCancel: () => (queue.length > 1 ? next() : goBack()),
       extra: [
         quickInfo,
-        planSolutions(form.planSolution,v => { form.planSolution = v; }),
+        planPanel(),
         h('div.quick-key', h('span', 'Cevap anahtarı'), answerBubbles(form.answer ?? '', (v) => (form.answer = v), 'Doğru cevap')),
       ],
       actions: ({ finish }) => {
