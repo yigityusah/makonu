@@ -585,6 +585,7 @@ details summary { cursor: pointer; font-weight: 600; margin-bottom: 8px; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; animation-delay: 0s !important; transition-duration: 0.01ms !important; }
 }
+.plan-solutions{display:grid;gap:8px;min-width:0}.plan-solutions select,.plan-solutions input{width:100%;min-width:0}.plan-solutions [hidden]{display:none}.plan-solutions p:empty,.plan-solutions .photo-actions:empty{display:none}
 </style>
 </head>
 <body>
@@ -2821,7 +2822,277 @@ function rankRow(href, label, count, max, { color, sub, aria }) {
   );
 }
 
+// 3D'nin 2027 AYT Matematik çözüm dizinindeki test videoları ve soru başlangıç saniyeleri.
+// https://www.3dyayinlari.com/video-cozumler/ayt-3d-matematik-soru-bankasi-1911
+const threeDMathVideos = {
+  "0": ["Polinomlar","Test 1","GEg9_kS5OM0",[0,123,172,280,363,487,600,650,973,1093,1181,1235]],
+  "1": ["Polinomlar","Test 2","mKwRRUTQokk",[0,265,371,446,512,658,829,900,977,1098,1221,1443]],
+  "2": ["Polinomlar","Test 3","AbM4dOjy0LY",[0,58,164,234,317,406,575,631,831,948,1146,1279]],
+  "3": ["Polinomlar","Test 4","yY_sd1MItZI",[0,51,152,211,299,395,482,607,738,890,938,1056]],
+  "4": ["Polinomlar","Test 5","Vx5TVZfUbk8",[0,85,234,295,426,723,833,1029,1097,1273,1378,1632,1742]],
+  "5": ["Polinomlar","Test 6","VfkXhmABNqI",[0,174,268,321,489,596,667,828,988,1072,1161,1364,1449,1650,1873]],
+  "6": ["Polinomlar","Test 7 – Bire Bir ÖSYM","OT3v6sSD4xs",[0,69,181,281,361,492,579,747,841,895,987,1098,1200,1319,1440]],
+  "7": ["2. Dereceden Denklemler","Test 1","KE55PMoY_nk",[0,82,167,278,348,433,583,642,739,847,898,953]],
+  "8": ["2. Dereceden Denklemler","Test 2","fJ5qqMwuK5c",[0,60,152,253,321,428,711,775,858,993,1062,1195]],
+  "9": ["2. Dereceden Denklemler","Test 3","cmoXwzoGRCg",[0,47,179,272,407,491,673,865,967,1116,1185,1454,1738]],
+  "10": ["2. Dereceden Denklemler","Test 4","OL2AdPwkQeo",[0,94,163,289,360,427,582,648,705,807,873,954]],
+  "11": ["2. Dereceden Denklemler","Test 5","2SNfu8HhIoI",[0,92,171,264,330,412,482,533,677,751,1215,1303,1426]],
+  "12": ["2. Dereceden Denklemler","Test 6","Kt77o66Tiek",[0,124,204,368,453,590,684,789,918,1006,1107,1234]],
+  "13": ["2. Dereceden Denklemler","Test 7","YahSjLKP23s",[0,90,171,319,620,692,781,880,992,1096,1572,1775,1996]],
+  "14": ["2. Dereceden Denklemler","Test 8 – Bire Bir ÖSYM","T0kNORZTGN4",[0,80,209,284,525,615,729,880,997,1112,1212,1341,1602,1816,1936,2083]],
+  "15": ["Parabol","Test 1","VzErVec38b4",[0,176,231,381,536,711,870,940,1000,1120,1237,1343,1481]],
+  "16": ["Parabol","Test 2","Ljpw426pYlk",[0,83,184,291,395,532,642,727,865,979,1069,1209]],
+  "17": ["Parabol","Test 3","MHqhDni3kG8",[0,117,209,317,399,605,752,855,1027,1267,1392,1619]],
+  "18": ["Parabol","Test 4","8-t6gDK5Xio",[0,131,214,399,522,731,947,1042,1141,1324,1461,1582,1776]],
+  "19": ["Parabol","Test 5","KNYC5vlnsVY",[0,87,168,235,326,432,608,699,843,944,1089,1227]],
+  "20": ["Parabol","Test 6","8qp2Fmdno3I",[0,107,175,360,417,639,725,878,1223,1508]],
+  "21": ["Parabol","Test 7 – Bire Bir ÖSYM","32JmIq5G7vU",[0,63,183,515,689,811,1092,1191,1561,1683,1871,2089,2215]],
+  "22": ["Eşitsizlikler","Test 1","MwVvjs4TvQo",[0,68,166,253,366,506,636,709,809,993,1105,1208,1297,1375,1466,1602]],
+  "23": ["Eşitsizlikler","Test 2","zxRDHvtPJ_g",[0,83,180,307,384,540,652,746,839,987,1127,1251,1504]],
+  "24": ["Eşitsizlikler","Test 3","HtUKmC-LkOg",[0,119,329,485,566,679,821,963,1068,1193,1376,1750,1984]],
+  "25": ["Eşitsizlikler","Test 4","KRGBOrKXx0k",[0,72,182,296,385,491,720,872,985,1090,1255,1462]],
+  "26": ["Eşitsizlikler","Test 5","LFH7n6F5eV4",[0,94,196,486,645,972,1098,1243,1353,1471,1557,1763]],
+  "27": ["Eşitsizlikler","Test 6","qYCyuhZtq_0",[0,236,302,412,534,627,841,925,1051,1210,1305]],
+  "28": ["Eşitsizlikler","Test 7 – Bire Bir ÖSYM","ARdHIKXnqPg",[0,92,189,268,339,408,501,792,1076,1231,1376,1609,1794,1995,2296]],
+  "29": ["Tümevarım Testleri","Tümevarım Test 1","J9ReWXJj4Ac",[0,71,223,408,480,774,959,1032,1212,1388,1505,1676]],
+  "30": ["Tümevarım Testleri","Tümevarım Test 2","Ko_b6mpTY00",[0,71,191,336,382,481,613,701,892,1053,1262,1506]],
+  "31": ["Tümevarım Testleri","Tümevarım Test 3","B1LUzwab9FY",[0,128,250,417,510,706,815,966,1076,1236,1319,1417]],
+  "32": ["Tümevarım Testleri","Tümevarım Test 4","AkE1IbVZSL0",[0,72,158,235,344,485,700,845,936,1110,1220]],
+  "33": ["Tümevarım Testleri","Tümevarım Test 5","wcE0NxDfYjE",[0,184,257,380,518,805,1023,1156,1280,1393]],
+  "34": ["Tümevarım Testleri","Tümevarım Test 6","DeXsvfCroyY",[0,128,229,397,588,816,989,1131,1461,1627,1965]],
+  "35": ["Tümevarım Testleri","Tümevarım Test 7","A5wKV4jbLFo",[0,333,617,996,1157,1383,1619,1704,1849,2016]],
+  "36": ["Tümevarım Testleri","Tümevarım Test 8","Ma2HvAp0ZEI",[0,246,664,850,964,1062,1190,1327,1734,1939,2142,2376]],
+  "37": ["Tümevarım Testleri","Tümevarım Test 9","wWAEnrke6D4",[0,85,235,371,452,623,722,916,1077,1212,1384,1568]],
+  "38": ["Fonksiyonlar","Test 1","XXnaq_f0vww",[0,65,131,234,281,346,486,589,745,968,1183]],
+  "39": ["Fonksiyonlar","Test 2","NcIXanY_a_Q",[0,84,147,209,278,377,595,750,839,962,1091,1295]],
+  "40": ["Fonksiyonlar","Test 3","Bv1MUqx3jQk",[0,106,172,327,418,552,838,1011,1201,1341,1397,1517,1832]],
+  "41": ["Fonksiyonlar","Test 4","jDW0rJP8ti4",[0,73,172,276,373,439,752,1059,1184,1319,1479,1676,2111]],
+  "42": ["Fonksiyonlar","Test 5","6uyFFR6EZ9o",[0,101,460,628,830,977,1167,1500,1816,1954,2071]],
+  "43": ["Fonksiyonlar","Test 6 – Bire Bir ÖSYM","zvikA4C631g",[0,177,278,396,529,710,837,900,1199,1302,1535,1706,1839,1974]],
+  "44": ["Trigonometri","Test 1","eQ4mGLwbAx4",[0,114,172,230,420,494,622,751,816,957,1046,1109]],
+  "45": ["Trigonometri","Test 2","vAWg4-W_IT4",[0,85,168,278,356,417,501,602,682,834,911,1007]],
+  "46": ["Trigonometri","Test 3","lHeE5LIWJO0",[0,36,97,370,453,529,664,743,831,1092,1183,1319]],
+  "47": ["Trigonometri","Test 4","s1ynIeOruik",[0,50,114,236,393,460,817,944,1027,1118,1242]],
+  "48": ["Trigonometri","Test 5","5MHbLFdHogI",[0,94,186,274,407,527,583,734,909,1173]],
+  "49": ["Trigonometri","Test 6","CVXbPrFjuVc",[0,48,129,192,263,329,452,575,669,838,947]],
+  "50": ["Trigonometri","Test 7","KIBPuo0Or_g",[0,78,341,610,724,865,1086,1194,1398]],
+  "51": ["Trigonometri","Test 8","gSG2om9l7gY",[0,45,87,170,226,325,425,583,710,795,930,1015,1076,1248]],
+  "52": ["Trigonometri","Test 9","aYZXWoM1CD0",[0,48,128,242,319,386,608,708,873,1081,1219,1302,1526]],
+  "53": ["Trigonometri","Test 10","h6PqCOTn87w",[0,71,210,301,420,503,738,795,863,1090,1245,1387]],
+  "54": ["Trigonometri","Test 11","WcogwcvisEU",[0,131,221,436,562,759,926,1062,1184,1346,1525,1601]],
+  "55": ["Trigonometri","Test 12","Bs9i6AerMoc",[0,61,185,267,311,383,778,891,946,1081,1166,1261]],
+  "56": ["Trigonometri","Test 13","EXHddD0A3lo",[0,47,118,279,332,478,595,662,745,904,1046,1141]],
+  "57": ["Trigonometri","Test 14","CRNZE0UOhqo",[0,64,132,319,405,454,738,938,1027,1279,1421,1516,1819]],
+  "58": ["Trigonometri","Test 15","YiRIx_2fI7w",[0,125,184,313,393,504,587,675,785,895,1153,1315,1700]],
+  "59": ["Trigonometri","Test 16 – Bire Bir ÖSYM","57SptXjZRRA",[0,159,200,448,522,580,757,874,1016,1146,1331,1429,1609,1723,1828]],
+  "60": ["Logaritma","Test 1","TOsMrYAsO_8",[0,86,166,409,485,592,928,1068,1175,1267,1346,1435]],
+  "61": ["Logaritma","Test 2","OAtEiIHyIyM",[0,48,108,223,272,393,633,701,763,888,1021,1153,1305]],
+  "62": ["Logaritma","Test 3","XO5soovJQQA",[0,79,145,221,272,330,447,617,725,802,985,1042,1157]],
+  "63": ["Logaritma","Test 4","PEoItiMRYBw",[0,69,153,498,606,724,875,955,1074,1175,1295,1416,1569]],
+  "64": ["Logaritma","Test 5","I1qPVuSIYkY",[0,99,158,293,387,635,832,915,979,1170,1300,1371,1676]],
+  "65": ["Logaritma","Test 6","z-9ClRxaS7g",[0,51,124,232,370,479,700,759,840,956,1102,1352,1490]],
+  "66": ["Logaritma","Test 7","3K_-11n7B2E",[0,175,253,350,486,533,708,1002,1135,1208,1300,1442,1575]],
+  "67": ["Logaritma","Test 8","8j2FsqK1FIs",[0,131,166,254,387,463,547,691,885,971,1069,1248,1357,1552]],
+  "68": ["Logaritma","Test 9 – Bire Bir ÖSYM","xFQFA4xRS7E",[0,96,293,402,628,990,1076,1190,1370,1486,1599,1750,1886,1984,2110]],
+  "69": ["Tümevarım Testleri","Tümevarım Test 10","0zVoWBmB9bI",[0,53,151,251,361,451,549,691,828,937,1180,1277]],
+  "70": ["Tümevarım Testleri","Tümevarım Test 11","s1dIp-oBtlQ",[0,115,167,221,342,461,593,721,906,1088,1469]],
+  "71": ["Tümevarım Testleri","Tümevarım Test 12","gk-2u_TeqPA",[0,101,199,321,549,645,822,908,1010,1273,1371,1657]],
+  "72": ["Tümevarım Testleri","Tümevarım Test 13","hgRdAYRtU3Y",[0,172,312,409,495,586,645,762,973,1155,1388,1600]],
+  "73": ["Tümevarım Testleri","Tümevarım Test 14","B_edTMiYaUY",[0,133,311,391,530,645,847,966,1121,1292,1598]],
+  "74": ["Tümevarım Testleri","Tümevarım Test 15","EFtCngqDWx4",[0,122,328,529,827,1044,1185,1339,1483,1563,1741,1853]],
+  "75": ["Tümevarım Testleri","Tümevarım Test 16","F65MoLc6488",[0,117,303,510,695,828,989,1130]],
+  "76": ["Tümevarım Testleri","Tümevarım Test 17","tur_bbv1Wno",[0,128,273,405,598,881,1106,1291]],
+  "77": ["Diziler","Test 1","0FrZC4rLuSM",[0,43,100,237,348,516,666,807,1042,1124,1268,1336]],
+  "78": ["Diziler","Test 2","WNU1qtCyYOI",[0,84,264,346,437,483,672,745,805,959,1255,1387]],
+  "79": ["Diziler","Test 3","50iHtqFGgxY",[0,43,159,308,449,723,876,954,1080,1265,1390,1516]],
+  "80": ["Diziler","Test 4","GDNdpLputuA",[0,136,258,357,425,488,637,949,1057,1235,1310]],
+  "81": ["Diziler","Test 5","lNDsrIALQ3I",[0,204,284,433,521,672,858,989,1058,1214,1311,1770]],
+  "82": ["Diziler","Test 6","Jk4JVTzheWw",[0,84,277,414,465,577,681,833,944,1132,1340,1594]],
+  "83": ["Diziler","Test 7","_xARuOpUR9o",[0,60,162,269,370,615,745,859,977,1045,1155,1278]],
+  "84": ["Diziler","Test 8","ld1D1ehsIM4",[0,69,156,521,642,709,944,1015,1187,1306,1460,1526,1622]],
+  "85": ["Diziler","Test 9 – Bire Bir ÖSYM","cppRDY7dQ5A",[0,239,334,434,520,582,650,749,817,910,1042,1116,1263,1380,1443,1594]],
+  "86": ["Limit","Test 1","ZelXh7_oGnU",[0,76,134,203,290,414,573,697,761]],
+  "87": ["Limit","Test 2","t6697aS1NXo",[0,47,145,253,504,595,690,1026,1224,1674]],
+  "88": ["Limit","Test 3","V8QtLaviQEw",[0,42,96,167,312,437,715,841,1025,1318,1453,1534]],
+  "89": ["Limit","Test 4","JQqZWgdgwec",[0,39,131,209,276,390,470,552,696,785]],
+  "90": ["Limit","Test 5","FveXCVD7uHw",[0,61,119,223,554,724,885,1012,1174,1293,1472]],
+  "91": ["Limit","Test 6","-efTG2iHGM0",[0,109,180,300,446,704,836,926,1040,1228,1485,1650]],
+  "92": ["Limit","Test 7","QYc9QsbWylI",[0,90,202,562,758,977,1070,1195,1292,1499,1822]],
+  "93": ["Limit","Test 8 – Bire Bir ÖSYM","LlzBRCjJYvo",[0,50,97,207,258,346,470,528,650,769,829,996,1083]],
+  "94": ["Limit","Test 9 – Bire Bir ÖSYM","4Ue2u-h0dzQ",[0,106,152,228,385,482,562,693,969,1149,1438,1665]],
+  "95": ["Türev","Test 1","8fh4xU5-a2g",[0,77,218,279,368,454,591,681,762,856,953,1137]],
+  "96": ["Türev","Test 2","zF7qQIHEVe4",[0,55,113,186,249,317,428,501,573,739,992,1062]],
+  "97": ["Türev","Test 3","Sy5DL69qlKg",[0,74,136,218,285,361,491,593,768,1116,1239]],
+  "98": ["Türev","Test 4","JY4klsRgDcU",[0,65,150,266,345,425,527,682,774,845,916,1071,1248]],
+  "99": ["Türev","Test 5","-zRoc-DMmEs",[0,126,298,426,510,597,669,833,939,1028,1248,1382]],
+  "100": ["Türev","Test 6","Jux2qmGENes",[0,37,140,182,233,323,379,477,556,622,811,941,1039,1170]],
+  "101": ["Türev","Test 7","qSxp1Owh54o",[0,50,123,189,298,349,424,588,687,750,1013,1109]],
+  "102": ["Türev","Test 8","-jXyeKonVfA",[0,132,226,349,499,697,835,961,1071,1231,1349,1528]],
+  "103": ["Türev","Test 9","fAMO3skeANU",[0,99,193,291,494,622,1088,1293,1438,1699]],
+  "104": ["Türev","Test 10","MPgiE2dYQ5U",[0,71,168,385,525,776,967,1216,1330]],
+  "105": ["Türev","Test 11","1I-DvdYbVpc",[0,89,185,329,551,656,809,892,1024,1168,1296,1597]],
+  "106": ["Türev","Test 12","pYO02Bl8vvg",[0,141,315,526,719,817,1047,1437,1603,1979,2185]],
+  "107": ["Türev","Test 13","9zwrFe19PYo",[0,131,199,341,417,551,722,832,1149,1351]],
+  "108": ["Türev","Test 14","kS10YWV1YBo",[0,86,273,483,668,796,943,1028,1322,1503,1644]],
+  "109": ["Türev","Test 15","YXQ1E5OAakU",[0,100,219,315,496,621,779,917,1143,1347]],
+  "110": ["Türev","Test 16","ANM418K4PVI",[0,135,410,680,896,1077,1193,1351,1476]],
+  "111": ["Türev","Test 17","7IRYLQHK4aU",[0,138,203,343,697,970,1195]],
+  "112": ["Türev","Test 18 – Bire Bir ÖSYM","_vp2QAp-sA0",[0,165,236,503,670,741,868,974,1085,1182,1324,1550]],
+  "113": ["Türev","Test 19 – Bire Bir ÖSYM","d2uC7wu_c7Y",[0,66,104,236,317,402,486,660,714,822,919,1121]],
+  "114": ["Türev","Test 20 – Bire Bir ÖSYM","3k9WJrsQZA8",[0,157,237,481,655,812,915,1004,1155,1416,1656,2032,2222,2786,2863]],
+  "115": ["Türev","Test 21 – Bire Bir ÖSYM","hftHZKpS9YM",[0,214,489,639,673,824,969,1064,1326,1552,1769,1899,2338,2384,2480]],
+  "116": ["İntegral","Test 1","qzaqeLV3TNw",[0,67,106,148,211,299,356,429,508,593,626,696,748,880,936,1083]],
+  "117": ["İntegral","Test 2","MwoEwukRZ3w",[0,41,112,190,257,309,420,590,729,812,896,1012,1148,1299,1508]],
+  "118": ["İntegral","Test 3","UC6K5WErSGA",[0,66,109,168,249,437,523,610,671,751,847,945,988,1116]],
+  "119": ["İntegral","Test 4","udhhoF0QvCM",[0,57,128,213,272,393,455,721,812,1049,1112,1253,1428]],
+  "120": ["İntegral","Test 5","dL8jkV5GOco",[0,100,190,262,325,418,621,761,888,958,1038,1146,1396]],
+  "121": ["İntegral","Test 6","XIWP4brfKjA",[0,128,254,307,389,483,665,861,1025,1199,1331,1582,1742]],
+  "122": ["İntegral","Test 7","UP5XOHBDj-0",[0,144,190,339,456,640,850,932,1001,1091,1314,1599,1819]],
+  "123": ["İntegral","Test 8","iT0N3vvKopo",[0,119,203,432,548,697,799,893,989,1051,1180,1315,1532]],
+  "124": ["İntegral","Test 9","8NBEzjoOU10",[0,295,396,534,734,843,1006,1286,1472]],
+  "125": ["İntegral","Test 10","wuxHiF1CJhI",[0,131,252,364,496,678,955,1369,1523,1697]],
+  "126": ["İntegral","Test 11","ZBwsEVxR_bU",[0,169,300,445,715,910,1247,1403,1734,1925]],
+  "127": ["İntegral","Test 12","S22qz0CtJlQ",[0,140,241,427,635,983,1118,1405,1645]],
+  "128": ["İntegral","Test 13","JWvd8cDckAQ",[0,294,526,917,1044,1217,1564,1804]],
+  "129": ["İntegral","Test 14 – Bire Bir ÖSYM","Meom92GD08k",[0,75,154,290,343,433,482,688,809,935,1094,1240,1356]],
+  "130": ["İntegral","Test 15 – Bire Bir ÖSYM","sLjhCx_iz4k",[0,116,213,347,430,670,882,1042,1172,1378,1606,1742,2006]],
+  "131": ["Sayma ve Olasılık","Test 1","6zRUe8z8c6U",[0,57,149,249,324,399,561,633,734,828,977]],
+  "132": ["Sayma ve Olasılık","Test 2","74ruPaEmev4",[0,50,90,166,239,438,542,640,705,832,918]],
+  "133": ["Sayma ve Olasılık","Test 3","GYy8z3JeBn8",[0,49,203,253,355,577,697,763,937,1034,1245]],
+  "134": ["Sayma ve Olasılık","Test 4","7XYwi0wVDhU",[0,42,166,354,441,580,756,885]],
+  "135": ["Sayma ve Olasılık","Test 5","ikWG_lqcjSI",[0,74,155,459,552,615,700,761,837,931,997,1155]],
+  "136": ["Sayma ve Olasılık","Test 6 – Bire Bir ÖSYM","D4DjkqP8vsc",[0,94,291,398,464,579,752,858,1039,1284,1354,1446,1512]],
+  "137": ["Tümevarım Testleri","Tümevarım Test 18","5V2wm_13P7A",[0,135,262,366,541,731,916,1004,1056,1174]],
+  "138": ["Tümevarım Testleri","Tümevarım Test 19","IftMBKEvAY0",[0,59,146,253,416,476,591,748,944,1090,1199]],
+  "139": ["Tümevarım Testleri","Tümevarım Test 20","cdCau3Yl7tc",[0,181,288,415,520,647,727,1176,1232,1362,1734]],
+  "140": ["Tümevarım Testleri","Tümevarım Test 21","AtVff0ALiSk",[0,142,256,348,442,641,722,865,1047,1201,1307]],
+  "141": ["Tümevarım Testleri","Tümevarım Test 22","tbnyic4RpDw",[0,144,439,590,794,1061,1173,1312,1525,1749,1857]],
+  "142": ["Tümevarım Testleri","Tümevarım Test 23","P8hXJmy_oAg",[0,183,429,836,1021,1341,1466,1652,1805,2113]],
+  "143": ["Tümevarım Testleri","Tümevarım Test 24","b8HfIfm_sCk",[0,449,649,920,1183,1472,1714,1904,2029,2274]],
+  "144": ["Tümevarım Testleri","Tümevarım Test 25","alh01GMRFvY",[0,123,347,470,878,1004,1083,1289,1457,1628,1800]],
+  "145": ["Tümevarım Testleri","Tümevarım Test 26","XPfNb6scJcI",[0,184,393,584,759,922,1058,1215,1387,1591,1776]],
+  "146": ["Tümevarım Testleri","Tümevarım Test 27","nlpFB6EuUbs",[0,118,250,406,683,838,946,1108,1233,1608,1831]],
+  "147": ["Tümevarım Testleri","Tümevarım Test 28","0ngFh2f1F8s",[0,248,330,671,796,1209,1530,1744,1908,2184,2484,2887]]
+};
+
+const planKey = 'calisma-takvimi-v1';
+const catalogURL = '/makoc/kaynak/sources_all.json';
+let planCatalog;
+async function getPlanCatalog() {
+  if (!planCatalog) planCatalog = fetch(catalogURL).then(async response => {
+    if (!response.ok) throw Error();
+    const rows = await response.json();
+    if (!Array.isArray(rows)) throw Error();
+    return rows;
+  }).catch(() => { planCatalog = null; return []; });
+  return planCatalog;
+}
+function readPlan(key) {
+  try { return JSON.parse(localStorage.getItem(key)) || {}; } catch { return {}; }
+}
+function webLink(value) {
+  try { const u = new URL(value); return u.protocol === 'https:' ? u.href : ''; } catch { return ''; }
+}
+function publisherVideo(book, solutions) {
+  if (/bilgi sarmal/i.test(book)) return 'https://bilgisarmalvideo.frns.in/';
+  if (webLink(solutions)) return webLink(solutions);
+  if (/or[iı]j[iı]nal/i.test(book)) return 'https://orjinalvideo.frns.in/';
+  if (/\b3d\b/i.test(book)) return 'https://www.3dyayinlari.com/video-cozumler';
+  if (/acil/i.test(book)) return 'https://acilmatematik.com.tr/cozum-merkezi';
+  return '';
+}
+async function planTests() {
+  const now = new Date();
+  const date = [now.getFullYear(), String(now.getMonth()+1).padStart(2,'0'), String(now.getDate()).padStart(2,'0')].join('-');
+  const tasks = Object.values(readPlan(planKey).T || {}).filter(t => t?.date === date && ['sb','den'].includes(t.cat));
+  const refs = [...new Set(tasks.flatMap(t => Array.isArray(t.refs) ? t.refs : []))];
+  if (!refs.length) return { tests: [], missing: false };
+  const custom = readPlan(planKey+'-k');
+  const catalog = new Map([...(await getPlanCatalog()), ...(custom.s || [])].map(s => [s.id,s]));
+  const tests = [];
+  for (const ref of refs) {
+    const [id,index] = String(ref).split('#');
+    const src = catalog.get(id), row = src?.items?.[index];
+    if (!row || !['sb','den'].includes(src.type)) continue;
+    tests.push({ ref, book:src.name, topic:row[0], test:row[1], pages:row[2], count:Number(row[3]) || 0,
+      publisher:publisherVideo(src.name,src.solutionsUrl), builtin:!(custom.s || []).some(s => s.id === id) });
+  }
+  return { tests, missing: tests.length < refs.length };
+}
+function solutionLinks(test, number) {
+  const query = [test.book,test.topic,test.test,'soru '+number,'video çözüm'].filter(Boolean).join(' ');
+  const search = encodeURIComponent(query);
+  const [id,index] = test.ref.split('#');
+  const row = test.builtin && id === 'aytmat-3d' && threeDMathVideos[index];
+  const exact = row && row[0] === test.topic && row[1] === test.test && row[3].length === test.count && Number.isInteger(row[3][number-1]);
+  const button = (label,url) => h('a.btn.small', {href:url,target:'_blank',rel:'noopener noreferrer'},label);
+  return [
+    exact && button('Soru videosunu aç','https://www.youtube.com/watch?v='+row[2]+'&t='+row[3][number-1]+'s'),
+    webLink(test.publisher) && button('Yayınevinin çözüm sayfası',webLink(test.publisher)),
+    button('YouTube’da ara','https://www.youtube.com/results?search_query='+search),
+    button('İnternette ara','https://www.google.com/search?q='+search)
+  ];
+}
+function planSolutions(initial, changed) {
+  let selection = initial?.ref ? initial : null;
+  let number = selection?.number || '';
+  let generation = 0;
+  const picker = h('select',{'aria-label':'Makoç testi'});
+  const input = h('input',{type:'number',min:1,step:1,inputmode:'numeric',placeholder:'Soru no','aria-label':'Soru numarası',value:number});
+  const links = h('div.photo-actions');
+  const status = h('p.muted.small',{'aria-live':'polite'});
+  const open = h('a.btn.small',{href:'/makoc/',target:'_blank',rel:'noopener'},'Makoç’u aç');
+  const box = h('section.card.plan-solutions',h('h2','Makoç · Video çözüm'),picker,input,status,links);
+  let choices = new Map();
+  function renderLinks() {
+    input.hidden = !selection;
+    const limit = selection?.count;
+    if (limit) input.max = limit; else input.removeAttribute('max');
+    const n = Number(input.value);
+    const valid = selection && Number.isInteger(n) && n > 0 && (!limit || n <= limit);
+    fill(links,valid ? solutionLinks(selection,n) : []);
+    if (selection) fill(status,[selection.pages && 's. '+selection.pages, limit && limit+' soru',input.value && !valid && 'Geçerli bir soru numarası gir'].filter(Boolean).join(' · '));
+    return valid ? {...selection,number:n} : null;
+  }
+  function commitSelection() {
+    const value = renderLinks();
+    if (changed) changed(value);
+  }
+  picker.onchange = () => {
+    selection = choices.get(picker.value) || null;
+    input.value = '';
+    fill(status,'');
+    commitSelection();
+  };
+  input.oninput = commitSelection;
+  async function refresh() {
+    const version = ++generation;
+    const {tests,missing} = await planTests();
+    if (version !== generation) return;
+    choices = new Map(tests.map(t=>[t.ref,t]));
+    if (selection && !choices.has(selection.ref)) {
+      if (changed) choices.set(selection.ref,selection);
+      else { selection = null; input.value = ''; }
+    }
+    fill(picker,h('option',{value:''},'Bugünkü testlerden seç'),[...choices.values()].map(t=>h('option',{value:t.ref},[t.book,t.topic,t.test].filter(Boolean).join(' · '))));
+    picker.value = selection?.ref || '';
+    picker.hidden = !choices.size;
+    if (!selection) fill(status,missing ? 'Bazı testlerin kitap bilgileri yüklenemedi. ' : !tests.length ? 'Bugünkü Makoç planında kayıtlı test görünmüyor. ' : '', (!tests.length || missing) && open);
+    renderLinks();
+  }
+  box.addEventListener('plan-refresh',refresh);
+  refresh();
+  return box;
+}
+function refreshPlanPanels() {
+  document.querySelectorAll('.plan-solutions').forEach(el=>el.dispatchEvent(new Event('plan-refresh')));
+}
+window.addEventListener('storage',e=>{if (!e.key || e.key.startsWith(planKey)) refreshPlanPanels();});
+window.addEventListener('focus',refreshPlanPanels);
+document.addEventListener('visibilitychange',()=>{if (!document.hidden) refreshPlanPanels();});
+
 async function pageHome(main) {
+  const planPanel = planSolutions();
   const alive = liveCheck();
   const root = h('div.page.home');
   const badge = syncBadge();
@@ -2861,6 +3132,7 @@ async function pageHome(main) {
           draw();
         } }, icon('phone', 18), "Makonu'yu ana ekrana yükle — Paylaş menüsünde de çıksın"),
       reviewHero(all, sMap),
+      planPanel,
       addButtons(),
       all.length === 0 &&
         h('section.card.welcome',
@@ -3407,6 +3679,7 @@ async function pageDetail(main, [id]) {
     h('div.detail-layout',
       h('div.detail-media', imgBox, photoActions, statusBox, ai),
       h('div.detail-side',
+        planSolutions(q.planSolution, value => updateQuestion(q.id, { planSolution:value })),
         h('section.card', h('h2', 'Çözümüm'), solImgBox,
           h('textarea', { rows: 4, value: q.solutionNote, placeholder: "Çözüm notu… (Claude/ChatGPT'den gelen cevabı buraya yapıştırabilirsin)", onInput: (e) => saveSolNote(e.target.value) })),
         h('section.card', h('h2', 'Bilgiler'),
@@ -3591,6 +3864,7 @@ async function pageCapture(main, _p, query) {
     else if (titleEl) titleEl.textContent = titleEl.dataset.base + position();
   };
   const next = () => {
+    form.planSolution = null;
     queue = queue.slice(1);
     cropped = null;
     draw();
@@ -3694,6 +3968,7 @@ async function pageCapture(main, _p, query) {
         draw();
       } }),
       h('p.muted.small.center', 'Yeniden kırpmak için görsele dokun'),
+      planSolutions(form.planSolution,v => { form.planSolution = v; }),
       questionForm(form, () => {}, { subjects, questions }),
       h('div.sticky-actions', skipBtn, camBtn, saveBtn),
     );
@@ -3746,6 +4021,7 @@ async function pageCapture(main, _p, query) {
       onCancel: () => (queue.length > 1 ? next() : goBack()),
       extra: [
         quickInfo,
+        planSolutions(form.planSolution,v => { form.planSolution = v; }),
         h('div.quick-key', h('span', 'Cevap anahtarı'), answerBubbles(form.answer ?? '', (v) => (form.answer = v), 'Doğru cevap')),
       ],
       actions: ({ finish }) => {
