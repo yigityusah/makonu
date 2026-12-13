@@ -2,7 +2,7 @@
    Sayfa (index.html) her açılışta önce internetten alınır, böylece güncellemeler hemen gelir;
    internet yoksa önbellekteki sürüm açılır. Kütüphaneler ve yazı tipleri önbellekten gelir.
    vendor/ veya fonts/ içindeki bir dosya değişirse VERSION'ı artır. */
-const VERSION = 'makonu-v2.0';
+const VERSION = 'makonu-v2.1';
 const SHARE_CACHE = 'makonu-shared';
 const INDEX = './index.html';
 const SHELL = [
@@ -46,7 +46,7 @@ self.addEventListener('activate', (e) => {
   e.waitUntil(
     caches
       .keys()
-      .then((keys) => Promise.all(keys.filter((k) => k !== VERSION && k !== SHARE_CACHE).map((k) => caches.delete(k))))
+      .then((keys) => Promise.all(keys.filter((k) => k.startsWith('makonu-v') && k !== VERSION && k !== SHARE_CACHE).map((k) => caches.delete(k))))
       .then(() => self.clients.claim()),
   );
 });

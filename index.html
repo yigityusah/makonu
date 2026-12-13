@@ -587,6 +587,14 @@ details summary { cursor: pointer; font-weight: 600; margin-bottom: 8px; }
 }
 .today-label{align-self:center;font-size:.72rem;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);margin-right:2px}
 .chips.today[hidden]{display:none}
+/* Makoç içinde sayfa gezinmesini üst pencere sunar. */
+html.makoc-embed{--nav-space:0px}
+.makoc-embed .bottomnav{display:none}
+.makoc-embed .app main{padding-bottom:24px}
+.makoc-embed .select-bar{flex-wrap:wrap}
+.makoc-embed .page{padding-top:8px}
+.makoc-embed .select-bar span{min-width:65px}
+.makoc-embed.no-motion *{animation:none!important;transition:none!important}
 </style>
 </head>
 <body>
@@ -1114,6 +1122,26 @@ try {
 } catch {}
 
 /* ---------------- Veritabanı (önceki sürümle birebir aynı yapı) ---------------- */
+const hostFrame = window.frameElement?.id === 'mk-frame' ? window.frameElement : null;
+function signalHost(name, detail) {
+  hostFrame?.dispatchEvent(new CustomEvent('mk-' + name, { detail }));
+}
+function planAction(ids) {
+  if (!hostFrame) return null;
+  return h('button.btn.small', { disabled: !ids.length, onClick: () => signalHost('plan', ids) },
+    icon('plus', 16), 'Makoç’ta planla');
+}
+if (hostFrame) {
+  document.documentElement.classList.add('makoc-embed');
+  on('data', debounce(() => signalHost('data'), 120));
+  // Aynı kökendeki Makoç tek bir sorunun doğal tekrar akışını başlatabilir.
+  window.reviewFromMakoc = async (id, task) => {
+    const q = await db.questions.get(id);
+    if (!q || q.deleted) return toast('Soru bu cihazda yok. Hesap ve eşitlemeyi kontrol et.');
+    startSession([id], q.status === 'open' ? 'due' : 'practice', []);
+    session.makoc = { id, task };
+  };
+}
 const db = new Dexie('makonu');
 db.version(1).stores({
   questions: 'id, subjectId, status, nextReviewAt, createdAt, updatedAt, deleted, dirty',
@@ -1607,7 +1635,7 @@ function startAutoSync() {
   on('local', () => soon());
   window.addEventListener('online', () => soon(500));
   document.addEventListener('visibilitychange', () => document.visibilityState === 'visible' && soon(500));
-  setInterval(() => document.visibilityState === 'visible' && syncNow(), 5 * 60 * 1000);
+  setInterval(() => document.visibilityState === 'visible' && (!hostFrame || hostFrame.getClientRects().length) && syncNow(), 5 * 60 * 1000);
   soon(800);
 }
 
@@ -3292,6 +3320,7 @@ async function pageList(main, _p, query) {
     if (selecting) {
       fill(selectBar, 
         h('span', `${selected.size} seçili`),
+        planAction([...selected]),
         h('button.btn.small', { onClick: () => {
           selected = new Set(list.map((q) => q.id));
           drawResults();
@@ -3435,7 +3464,8 @@ async function pageDetail(main, [id]) {
     toast(`${ZONES[i].name} alana taşındı`);
   };
   const drawStatus = () =>
-    fill(statusBox, 
+    fill(statusBox,
+      planAction([q.id]),
       h('div.zone-row', h('span.small.muted', 'Alan'),
         h('div.chips.small', { role: 'group', 'aria-label': 'Alan' }, ZONES.map((zn, i) =>
           h('button.chip' + (zoneOf(q) === i ? '.on' : ''), { 'aria-pressed': String(zoneOf(q) === i), onClick: () => setZone(i) }, h('span.dot', { style: { background: zn.color } }), zn.name)))),
@@ -4173,6 +4203,10 @@ async function reviewSession(root, alive) {
       s.missed.length > 0 &&
         h('button.btn.primary.block', { onClick: () => startSession([...new Set(s.missed)], 'practice', s.colors) },
           icon('repeat', 18), `Bilemediğin ${new Set(s.missed).size} soruyu şimdi tekrar et`),
+      hostFrame && s.makoc && total > 0 && h('button.btn.primary.block', { onClick: () => {
+        signalHost('finish', s.makoc);
+        go('/tekrar', { replace: true });
+      } }, 'Makoç’ta görevi tamamla'),
       h('button.btn.block', { onClick: endSession }, 'Tamam'),
       s.history.length > 0 && !practice && h('button.link.small', { style: { alignSelf: 'center' }, onClick: () => undo(s) }, 'Son cevabı geri al'),
     );
@@ -4852,6 +4886,7 @@ async function render() {
   const focus = path.startsWith('/soru/') || path === '/ekle' || (path === '/tekrar' && query.has('oturum'));
   appEl.classList.toggle('no-nav', focus);
   drawNav(path);
+  signalHost('route', path);
   fill(mainEl, );
   const back = Date.now() - popAt < 400;
   const restore = back ? scrollMem.get(currentHash) : null;
@@ -4866,7 +4901,7 @@ async function render() {
     const done = fn(mainEl, params, query);
     // Sayfa geçişi: ileri giderken hafifçe yukarı kayarak, geri gelirken yandan süzülerek
     const page = mainEl.querySelector(':scope > .page');
-    if (page && !reduceMotion.matches) {
+    if (page && !reduceMotion.matches && !document.documentElement.classList.contains('no-motion')) {
       page.animate(
         back
           ? [{ opacity: 0, translate: '-14px 0' }, { opacity: 1, translate: '0 0' }]
@@ -4951,10 +4986,11 @@ function setupPullToRefresh() {
     return;
   }
   on('data', debounce(updateDueBadge, 100));
-  setupNav();
+  if (!hostFrame) setupNav();
   await render();
   updateDueBadge();
-  setupPullToRefresh();
+  if (hostFrame) signalHost('ready', parseHash().path);
+  else setupPullToRefresh();
   startAutoSync();
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 })();
