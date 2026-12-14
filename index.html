@@ -1134,6 +1134,37 @@ function planAction(ids) {
 if (hostFrame) {
   document.documentElement.classList.add('makoc-embed');
   on('data', debounce(() => signalHost('data'), 120));
+  // Makoç D/Y ekranını kapatmadan Makonu'nun yerel kayıt ve eşitleme yolunu kullan.
+  window.saveMakocPhoto = async (entry, image) => {
+    const clean = text => String(text ?? '').trim();
+    const normalize = text => clean(text).toLocaleLowerCase('tr-TR');
+    const choice = text => /^[A-E]$/.test(text) ? text : '';
+    if (!entry.key || !['y','b'].includes(entry.mark) || !Number.isInteger(entry.number) || entry.number < 1)
+      throw new Error('Soru numarası veya sonuç geçersiz.');
+    const name = clean(entry.subject);
+    if (!name) throw new Error('Ders adını gir.');
+    const blob = image.tagName === 'CANVAS' ? await compressCanvas(image) : await compressBlob(image);
+    const status = entry.mark === 'y' ? 'Yanlış' : 'Boş';
+    const fields = {
+      topic: clean(entry.topic), source: clean(entry.source),
+      exam: ['TYT','AYT'].includes(entry.exam) ? entry.exam : '',
+      kind: entry.kind === 'banka' ? 'banka' : 'deneme', difficulty: 2,
+      tags: [status, ...(entry.exam === 'TYT-AYT' ? ['TYT-AYT'] : [])],
+      note: [entry.test, entry.page && 's. ' + entry.page, entry.number + '. soru', status].filter(Boolean).join(' · '),
+      answer: choice(entry.answer), myAnswer: entry.mark === 'y' ? choice(entry.mine) : '',
+      makocKey: entry.key, questionNo: entry.number
+    };
+    return db.transaction('rw', db.subjects, db.questions, db.images, async () => {
+      const subject = await db.subjects.filter(s => !s.deleted && normalize(s.name) === normalize(name)).first();
+      let subjectId = subject?.id;
+      if (!subjectId) {
+        const last = await db.subjects.orderBy('sort').last();
+        subjectId = uid();
+        await db.subjects.add({ id: subjectId, name, color: '#64748b', sort: (last?.sort ?? 0) + 1, updatedAt: Date.now(), deleted: 0, dirty: 1 });
+      }
+      return addQuestion({ ...fields, subjectId }, blob);
+    });
+  };
   // Aynı kökendeki Makoç tek bir sorunun doğal tekrar akışını başlatabilir.
   window.reviewFromMakoc = async (id, task) => {
     const q = await db.questions.get(id);
@@ -1177,6 +1208,10 @@ async function addQuestion(data, image) {
   const imageId = uid();
   const now = Date.now();
   await db.transaction('rw', db.questions, db.images, async () => {
+    if (data.makocKey) {
+      const existing = await db.questions.filter(q => !q.deleted && q.makocKey === data.makocKey).first();
+      if (existing) throw new Error('Bu soru Makonu’da kayıtlı. Sorular ekranından düzenleyebilirsin.');
+    }
     await db.images.add({ id: imageId, blob: image, uploaded: 0 });
     await db.questions.add({
       ...data, id, status: 'open', box: 0, nextReviewAt: firstReviewAt(now), reviewCount: 0, wrongCount: 0,

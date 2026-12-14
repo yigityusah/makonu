@@ -2,7 +2,7 @@
    Sayfa (index.html) her açılışta önce internetten alınır, böylece güncellemeler hemen gelir;
    internet yoksa önbellekteki sürüm açılır. Kütüphaneler ve yazı tipleri önbellekten gelir.
    vendor/ veya fonts/ içindeki bir dosya değişirse VERSION'ı artır. */
-const VERSION = 'makonu-v2.1';
+const VERSION = 'makonu-v2.2';
 const SHARE_CACHE = 'makonu-shared';
 const INDEX = './index.html';
 const SHELL = [
