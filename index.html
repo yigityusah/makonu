@@ -1294,7 +1294,7 @@ async function setQuestionImage(id, image) {
 /** Soru fotoğrafını kalıcı olarak döndürür (tekrar, PDF ve diğer cihaz da döndürülmüş hâlini görür). Yeni fotoğraf kimliğini döndürür. */
 async function rotateQuestionImage(id, deg) {
   const q = await db.questions.get(id);
-  const b = q && (await getImageBlob(q.imageId));
+  const b = q && (await getImageBlob(q.imageId,sourceRef(q)));
   if (!b) throw new Error('Fotoğraf bu cihazda yok');
   await setQuestionImage(id, await rotateBlob(b, deg));
   return (await db.questions.get(id))?.imageId;
@@ -1423,11 +1423,17 @@ function blobToBase64(blob) {
 }
 const extFor = (b) => (b.type === 'image/webp' ? 'webp' : b.type === 'image/png' ? 'png' : 'jpg');
 /** Fotoğrafı cihazdan (yoksa buluttan) getirir. */
-async function getImageBlob(id) {
+async function getImageBlob(id,ref='') {
   if (!id) return null;
   const local = await db.images.get(id);
-  if (local) return local.blob;
-  return fetchMissingImage(id);
+  const blob = local?.blob || await fetchMissingImage(id);
+  if (!blob || !ref.startsWith('aytfiz-or27#')) return blob;
+  // Eski aktarımlardaki baskı işaretini yalnız gösterim ve PDF için gider.
+  try {
+    const embedded = hostFrame && window.parent.PhysicsPrint;
+    if (!embedded && !window.PhysicsPrint) await loadScript('../makoc/kaynak/physics.js');
+    return await (embedded || window.PhysicsPrint).display(blob);
+  } catch { return blob; }
 }
 
 /* ---------------- Sayfa ömrü ----------------
@@ -1447,9 +1453,9 @@ function endScope() {
 /** Bu ekran açıkken veriler değişince `fn` çalışır. */
 const onData = (fn, ms = 80) => onCleanup(on('data', debounce(fn, ms)));
 /** Fotoğraf için geçici adres (ekran kapanınca serbest kalır). */
-async function imageURL(id) {
+async function imageURL(id,ref) {
   const sc = scope;
-  const b = await getImageBlob(id);
+  const b = await getImageBlob(id,ref);
   if (!b || !sc.alive) return null;
   const u = URL.createObjectURL(b);
   sc.urls.push(u);
@@ -1968,7 +1974,7 @@ function addButtons({ compact, onPick } = {}) {
 
 /** Ekrana girince yüklenen küçük resim. */
 let thumbObserver = null;
-function thumb(imageId) {
+function thumb(imageId,q) {
   const el = h('div.thumb');
   if (!thumbObserver) {
     thumbObserver = new IntersectionObserver(
@@ -1977,7 +1983,7 @@ function thumb(imageId) {
           if (!e.isIntersecting) continue;
           thumbObserver.unobserve(e.target);
           const box = e.target;
-          imageURL(box.dataset.img).then((u) => {
+          imageURL(box.dataset.img,box.dataset.ref).then((u) => {
             if (u) fill(box, h('img', { src: u, alt: '', draggable: 'false' }));
             else fill(box, icon('cloud', 28));
           });
@@ -1992,6 +1998,7 @@ function thumb(imageId) {
     });
   }
   el.dataset.img = imageId;
+  el.dataset.ref = sourceRef(q);
   thumbObserver.observe(el);
   return el;
 }
@@ -2598,7 +2605,7 @@ async function shareQuestionToAi(image, prompt, copyFirst) {
  */
 async function askAi(q, subjectName, tplId = S.defaultPromptId) {
   const tpl = S.prompts.find((p) => p.id === tplId) ?? S.prompts[0];
-  const img = await getImageBlob(q.imageId);
+  const img = await getImageBlob(q.imageId,sourceRef(q));
   if (!img) return toast('Fotoğraf bu cihazda yok, önce eşitle');
   const text = buildPrompt(tpl, q, subjectName);
   try {
@@ -2699,7 +2706,7 @@ function aiPanel(q, subjectName) {
     busy = 'ai';
     draw();
     try {
-      const img = await getImageBlob(q.imageId);
+      const img = await getImageBlob(q.imageId,sourceRef(q));
       if (!img) throw new AiError('other', 'Fotoğraf bu cihazda yok, önce eşitle.');
       const text = await solveWithGemini({ key: S.geminiKey, model: S.geminiModel, image: img, prompt: prompt() });
       await updateQuestion(q.id, { aiSolution: text, aiModel: S.geminiModel });
@@ -2900,7 +2907,7 @@ async function buildPdf(questions, subjectMap, opts, onProgress) {
     const headerH = 90;
     const imgMax = Math.max(250, slot - headerH - (opts.includeNotes && q.note ? 60 : 0) - 40);
     // Başlık fotoğrafından ayrı sayfada kalmasın: önce fotoğrafın yüksekliğini hesapla
-    const blob = await getImageBlob(q.imageId);
+    const blob = await getImageBlob(q.imageId,sourceRef(q));
     const img = blob ? await loadImage(blob) : null;
     const imgH = img ? img.naturalHeight * Math.min(PCW / img.naturalWidth, imgMax / img.naturalHeight, 2.5) + 14 : 40;
     if (pw.hasContent && pw.remaining() < headerH + imgH + (i > 0 ? 34 : 0)) pw.newPage();
@@ -3535,7 +3542,7 @@ async function pageList(main, _p, query) {
                 drawResults();
               },
             },
-              thumb(q.imageId),
+              thumb(q.imageId,q),
               selecting && h('span.check', isSel && icon('check', 16, { stroke: 3 })),
               h('div.qcard-info',
                 h('span.qcard-subject', dot(s?.color), s?.name ?? '—', q.exam && h('span.tag.ex', q.exam)),
@@ -3623,7 +3630,7 @@ async function pageDetail(main, [id]) {
   // Fotoğraf
   const imgBox = h('div');
   const drawImage = async () => {
-    const u = await imageURL(q.imageId);
+    const u = await imageURL(q.imageId,sourceRef(q));
     if (!alive()) return;
     fill(imgBox, u ? h('img.question-img', { src: u, alt: 'Soru', onClick: () => openViewer(u) }) : h('div.question-img.placeholder', 'Fotoğraf bu cihazda yok'));
   };
@@ -3674,7 +3681,7 @@ async function pageDetail(main, [id]) {
       } }));
   const photoActions = h('div.photo-actions',
     h('button.btn.small', { onClick: async () => {
-      const b = await getImageBlob(q.imageId);
+      const b = await getImageBlob(q.imageId,sourceRef(q));
       if (b) openEditor('question', b);
       else toast('Fotoğraf bu cihazda yok');
     } }, icon('crop', 16), 'Yeniden kırp'),
@@ -4293,7 +4300,7 @@ async function reviewSession(root, alive) {
       return draw();
     }
     const subj = (await db.subjects.get(q.subjectId)) ?? null;
-    const [url, solUrl] = await Promise.all([imageURL(q.imageId), q.solutionImageId ? imageURL(q.solutionImageId) : null]);
+    const [url, solUrl] = await Promise.all([imageURL(q.imageId,sourceRef(q)), q.solutionImageId ? imageURL(q.solutionImageId) : null]);
     if (!alive() || session !== s) return;
     const hasSolution = !!(q.solutionImageId || q.solutionNote || q.aiSolution);
     let answering = false;
@@ -4411,7 +4418,7 @@ async function reviewSession(root, alive) {
       qImg ?? h('div.question-img.placeholder', 'Fotoğraf bu cihazda yok'),
       qImg && h('div.rot-row', rotateButtons(() => q.id, async (imageId) => {
         q.imageId = imageId;
-        const u = await imageURL(imageId);
+        const u = await imageURL(imageId,sourceRef(q));
         if (u && alive()) {
           qUrl = u;
           qImg.src = u;
@@ -4561,7 +4568,7 @@ async function pageExport(main, _p, query) {
     const box = h('div.pdf-tile');
     const draw = (imageId) =>
       fill(box,
-        thumb(imageId),
+        thumb(imageId,q),
         h('div.pdf-tile-bar', h('b', n), h('span.grow'),
           rotateButtons(() => q.id, (newId) => {
             q.imageId = newId;

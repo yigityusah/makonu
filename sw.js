@@ -2,7 +2,7 @@
    Sayfa (index.html) her açılışta önce internetten alınır, böylece güncellemeler hemen gelir;
    internet yoksa önbellekteki sürüm açılır. Kütüphaneler ve yazı tipleri önbellekten gelir.
    vendor/ veya fonts/ içindeki bir dosya değişirse VERSION'ı artır. */
-const VERSION = 'makonu-v2.3';
+const VERSION = 'makonu-v2.4';
 const SHARE_CACHE = 'makonu-shared';
 const INDEX = './index.html';
 const SHELL = [
@@ -37,7 +37,10 @@ self.addEventListener('install', (e) => {
   e.waitUntil(
     caches
       .open(VERSION)
-      .then((c) => c.addAll(SHELL))
+      .then(async (c) => {
+        await c.addAll(SHELL);
+        await c.add('../makoc/kaynak/physics.js').catch(() => {});
+      })
       .then(() => self.skipWaiting()),
   );
 });
