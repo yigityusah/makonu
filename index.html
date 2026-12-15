@@ -595,6 +595,52 @@ html.makoc-embed{--nav-space:0px}
 .makoc-embed .page{padding-top:8px}
 .makoc-embed .select-bar span{min-width:65px}
 .makoc-embed.no-motion *{animation:none!important;transition:none!important}
+/* Soru kaynağı ve tekrar */
+.loc { border:1px solid var(--line);border-radius:var(--rc);background:var(--card);min-width:0;overflow-wrap:anywhere }
+.loc>summary { display:flex;align-items:center;gap:10px;cursor:pointer;font-size:.92rem;font-weight:650;min-height:48px;padding:11px 14px;list-style:none }
+.loc>summary::-webkit-details-marker { display:none }
+.loc>summary svg:last-child { transition:transform .16s var(--ease) }
+.loc[open]>summary svg:last-child { transform:rotate(90deg) }
+.loc[open]>summary { border-bottom:1px solid var(--line) }
+.loc-body,.loc-code { display:flex;flex-direction:column;gap:10px;min-width:0 }
+.loc-body { padding:14px }
+.loc-title { display:flex;align-items:center;gap:10px;line-height:1.35 }
+.loc-title b { min-width:0;letter-spacing:-.015em }
+.loc-count { text-align:center;border-radius:9px;padding:7px 10px;font-weight:700;font-variant-numeric:tabular-nums;background:var(--primary);color:var(--on-primary) }
+.loc-count small { display:block;font-size:.71rem;font-weight:500;opacity:.85 }
+.loc dl { display:grid;grid-template-columns:minmax(64px,27%) 1fr;gap:7px 10px;margin:0;font-size:.86rem }
+.loc dt,.loc-code,.loc-edit summary { color:var(--muted);font-size:.81rem }
+.loc dd { margin:0;font-weight:550;min-width:0 }
+.loc-actions { display:flex;align-items:center;gap:7px;flex-wrap:wrap }
+.loc-actions .btn { flex:auto }
+.loc .btn { min-height:41px;white-space:normal;text-align:center }
+.loc-code:empty { display:none }
+.loc-divider { border-top:1px solid var(--line);padding-top:11px;font-size:.89rem;font-weight:650 }
+.loc-edit { border-top:1px solid var(--line);padding-top:6px }
+.loc-edit summary { cursor:pointer;font-weight:600;padding:6px 0 }
+.loc-edit[open]>*:not(summary) { margin-top:8px }
+.loc-edit input { width:100%;min-width:0 }
+.q-location { display:flex;align-items:center;gap:4px;min-width:0;color:var(--muted);font-size:.76rem }
+.q-location span { overflow:hidden;white-space:nowrap;text-overflow:ellipsis }
+.q-location b { flex:none;font-variant-numeric:tabular-nums }
+.review .review-meta { margin:0;font-size:.9rem }
+.review .study-layout,.study-media,.study-controls { display:flex;flex-direction:column;gap:12px;min-width:0 }
+.study-media .rot-row { margin:0;align-items:center }
+.review .study-controls .sticky-actions { bottom:0;z-index:5 }
+.review .study-controls { display:contents }
+.review .study-controls:has(.loc[open]) .sticky-actions { position:static }
+@media(max-width:819px){ .review .study-controls .loc { order:-1 } }
+.review .progress { height:5px;border-radius:8px }
+.review .opts .bub { width:clamp(40px,12vw,54px);height:clamp(40px,12vw,54px) }
+.review .study-controls .btn { white-space:normal }
+@media(min-width:820px){
+  .review .study-layout { display:grid;grid-template-columns:minmax(0,1.6fr) minmax(314px,1fr);align-items:start;gap:22px }
+  .review .study-controls { display:flex;position:sticky;top:68px }
+  .review .study-media { position:sticky;top:68px }
+  .review .study-media .question-img { max-height:calc(100dvh - 205px);object-fit:contain }
+  .review .study-controls:has(.loc[open]) { position:static }
+}
+
 </style>
 </head>
 <body>
@@ -718,6 +764,8 @@ function buzz(ms = 12) {
 
 /* ---------------- İkonlar (Makoç gibi ince çizgi) ---------------- */
 const ICONS = {
+  copy:'M8 8h12v13H8zM15 5V3H4v13h1',
+  qr:'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h3v3h-3zM21 14v3m-7 4h3m4-2v2h-2',
   home: 'M3 10.5 12 3l9 7.5M5 9v11h5v-6h4v6h5V9',
   stack: 'M4 6h16M4 12h16M4 18h10',
   plus: 'M12 5v14M5 12h14',
@@ -1152,6 +1200,7 @@ if (hostFrame) {
       tags: [status, ...(entry.exam === 'TYT-AYT' ? ['TYT-AYT'] : [])],
       note: [entry.test, entry.page && 's. ' + entry.page, entry.number + '. soru', status].filter(Boolean).join(' · '),
       answer: choice(entry.answer), myAnswer: entry.mark === 'y' ? choice(entry.mine) : '',
+      origin: { ...entry.origin, test:clean(entry.test || entry.origin?.test), page:clean(entry.page), mark:status },
       makocKey: entry.key, questionNo: entry.number
     };
     return db.transaction('rw', db.subjects, db.questions, db.images, async () => {
@@ -2224,7 +2273,154 @@ function answerBubbles(value, onChange, label = 'Doğru cevap') {
  * `value` nesnesini yerinde günceller ve her değişiklikte onChange(value) çağırır.
  * Daha önce yazılan konu ve kaynaklar tek dokunuşla seçilebilir.
  */
-function questionForm(value, onChange, { subjects, questions, planHints }) {
+// Makoç'tan alınan konum, kullanıcının notundan bağımsız kalır.
+function sourceRef(q) {
+  if (q.origin?.ref) return q.origin.ref;
+  if (!q.makocKey) return '';
+  try {
+    const [,ref,subject] = JSON.parse(q.makocKey);
+    return !subject && typeof ref === 'string' && /#\d+$/.test(ref) ? ref : '';
+  } catch { return ''; }
+}
+function sourceFacts(q) {
+  const ref = sourceRef(q), n = Number(q.questionNo);
+  let live;
+  if (ref && hostFrame) live = window.parent.makocSourceInfo?.(ref,n);
+  // Eski fotoğraflardaki otomatik notu yalnız tanınan biçimde ayrıştır.
+  const legacy = q.makocKey && !q.origin ? String(q.note || '').split(' · ') : [];
+  if (!/^(Yanlış|Boş)$/.test(legacy.at(-1)) || legacy.at(-2) !== n+'. soru') legacy.length=0;
+  const parts=legacy.slice(0,-2);
+  const page=parts.at(-1)?.startsWith('s. ')?parts.pop().slice(3):'';
+  return { ref, test:parts.join(' · '),page,mark:legacy.at(-1),...live,...q.origin,
+    ...q.locationInfo, number:q.locationInfo?.number || n || '',source:q.source || live?.source || '',
+    topic:q.topic || live?.topic || '' };
+}
+async function resolveSource(q) {
+  const f=sourceFacts(q);
+  if (!f.ref || (f.total && f.test)) return f;
+  const [id,i]=refParts(f.ref), src=(await planSources()).map.get(id), row=src?.items?.[i];
+  if (!row || src.type==='video') return f;
+  return {...f,source:f.source||src.name,test:f.test||row[1],range:f.range||row[2],
+    total:f.total||row[3],category:f.category||row[4],unit:f.unit||(src.type==='sb'?row[0]:''),
+    solutions:f.solutions||src.solutionsUrl,topic:f.topic||row[6]?.q?.[f.number-1]?.[1]};
+}
+function videoAddress(value) {
+  try {
+    const u=new URL(String(value||'').trim());
+    if (!['http:','https:'].includes(u.protocol)||u.username||u.password) return '';
+    return u.href;
+  } catch { return ''; }
+}
+function locationFields(value,change,original=value) {
+  const defaults=sourceFacts({...original,locationInfo:null});
+  const edit=h('details.loc-edit',h('summary','Test, ünite ve soru numarası'));
+  const fields={...value.locationInfo};
+  for (const [key,label,hint,numeric] of [
+    ['unit','Ünite / bölüm','Örn. Polinomlar'],['test','Test / deneme','Örn. Test 3'],
+    ['page','Sayfa','Örn. 24–25'],['number','Soru no','Örn. 7',true],['total','Soru sayısı','Örn. 12',true]
+  ]) {
+    const fallback=defaults[key];
+    edit.append(h('label.field',h('span',label),h('input',{placeholder:fallback||hint,
+      value:fields[key]||'',maxLength:numeric?4:140,inputmode:numeric?'numeric':'text',
+      onInput:e=>{
+        const input=e.target;
+        if(numeric)input.value=input.value.replace(/\D/g,'');
+        const v=numeric?Number(input.value):input.value.trim();
+        if(v)fields[key]=v;else delete fields[key];
+        change({locationInfo:{...fields}});
+      }})));
+  }
+  return edit;
+}
+async function readTestCode(pages) {
+  await loadScript('vendor/jsQR.js');
+  for(let i=0;i<pages.count;i++){
+    const canvas=await pages.read(i);
+    try {
+      const {width:w,height:h}=canvas,ctx=canvas.getContext('2d');
+      for (const [y,height] of [[0,h],[0,Math.ceil(h*.31)],[Math.floor(h*.69),Math.floor(h*.31)]]) {
+        const code=window.jsQR(ctx.getImageData(0,y,w,height).data,w,height,{inversionAttempts:'dontInvert'});
+        const url=videoAddress(code?.data);
+        if(url)return url;
+      }
+    } finally { canvas.width=0; }
+    await sleep(16);
+  }
+  return '';
+}
+function sourcePanel(q,subject,review=false) {
+  const panel=h('details.loc',h('summary',icon('folder',18),h('span.grow','Kaynak ve video çözüm'),icon('next',16)));
+  const body=h('div.loc-body');
+  panel.append(body);
+  let generation=0;
+  async function draw() {
+    const turn=++generation;
+    fill(body,h('p.muted.small','Bilgiler açılıyor…'));
+    const f=await resolveSource(q).catch(()=>sourceFacts(q));
+    if(turn!==generation)return;
+    const pages=hostFrame && f.ref && window.parent.makocTestPages?.(f.ref,Number(f.number),f.page);
+    const title=f.source||[q.exam,subject,kindLabel(q.kind)].filter(Boolean).join(' · ')||'Soru';
+    const unit=f.unit && f.unit!=='Denemeler'?f.unit:'';
+    const number=f.number?f.number+'. soru':'';
+    const autoNote=[f.test,f.page&&'s. '+f.page,number,f.mark].filter(Boolean).join(' · ');
+    const info=[
+      ['Ünite / konu',unit],['Konu',fold(f.topic)!==fold(unit)&&f.topic],
+      [q.kind==='deneme'?'Deneme / bölüm':'Test',f.test],
+      ['Test türü',!fold(f.test).includes(fold(f.category))&&f.category],
+      ['Sayfa',f.page||f.range],['Test sayfaları',f.page&&f.range!==f.page&&f.range],
+      ['İlk sonuç',f.mark]
+    ].filter(([,v])=>v);
+    const query=[...new Set([f.source,q.exam,subject,unit||f.topic,f.test,number].filter(Boolean))].join(' ');
+    const citation=[...new Set([title,q.exam,subject,unit,f.topic,f.test,f.page||f.range?'s. '+(f.page||f.range):'',number,
+      f.total?f.total+' soru':''].filter(Boolean))].join(' · ');
+    const external=(url,label,primary=false)=>h('a.btn.small'+(primary?'.primary':''),{
+      href:url,target:'_blank',rel:'noopener noreferrer'},icon('play',15),label);
+    const saved=videoAddress(q.videoUrl),publisher=videoAddress(f.solutions);
+    const codeResult=h('div.loc-code',{'aria-live':'polite'});
+    const address=h('input',{type:'url',placeholder:'https://…',value:saved,'aria-label':'Çözüm bağlantısı'});
+    const save=async url=>{
+      const link=videoAddress(url);
+      if(url.trim()&&!link)return toast('Geçerli bir http veya https bağlantısı gir.');
+      try {
+        await updateQuestion(q.id,{videoUrl:link});q.videoUrl=link;
+        await draw();toast(link?'Çözüm bağlantısı kaydedildi':'Bağlantı kaldırıldı');
+      }catch{toast('Bağlantı kaydedilemedi.')}
+    };
+    const qr=pages&&h('button.btn.small.scan-qr',{onClick:async e=>{
+      const btn=e.currentTarget;btn.disabled=true;fill(codeResult,'Test sayfaları taranıyor…');
+      try {
+        const url=await readTestCode(pages);
+        if(!url){fill(codeResult,'Okunabilir bağlantı bulunamadı. Kitap sayfasını açabilir veya YouTube’da arayabilirsin.');return;}
+        fill(codeResult,h('small','Kitaptaki karekod · '+new URL(url).host),
+          h('div.loc-actions',external(url,'Bağlantıyı aç',true),
+            h('button.btn.small',{onClick:()=>save(url)},saved?'Kayıtlı bağlantıyı değiştir':'Bu soruya kaydet')));
+      }catch{fill(codeResult,'Karekod okunamadı. Kitabın bu cihazda yüklü olduğunu kontrol et.')}
+      finally{btn.disabled=false;}
+    }},icon('qr',16),'Karekod bul');
+    fill(body,
+      h('div.loc-title',h('b.grow',title), (number||f.total)?h('span.loc-count',number||'Test',f.total?h('small','Toplam '+f.total) : null):null),
+      info.length?h('dl',info.map(([label,v])=>[h('dt',label),h('dd',String(v))])):null,
+      review&&q.note&&(!q.makocKey||q.note!==autoNote)&&h('p.pre.small',q.note),
+      h('div.loc-actions',
+        pages&&h('button.btn.small',{onClick:()=>pages.view()},icon('file',16),'Sayfayı aç'),
+        h('button.btn.small',{onClick:async()=>toast(await copyText(citation)?'Kaynak bilgileri kopyalandı':'Kopyalanamadı')},icon('copy',16),'Bilgileri kopyala')),
+      h('div.loc-divider','Video çözüm'),
+      saved&&external(saved,'Kayıtlı çözüm · '+new URL(saved).host,true),
+      h('div.loc-actions',qr,publisher&&external(publisher,'Yayıncı çözümleri'),
+        query&&external('https://www.youtube.com/results?search_query='+encodeURIComponent(query+' video çözüm'),'YouTube’da ara')),
+      codeResult,
+      h('details.loc-edit',h('summary',saved?'Bağlantıyı düzenle':'Çözüm bağlantısı ekle'),address,
+        h('div.loc-actions',h('button.btn.small.primary',{onClick:()=>save(address.value)},'Kaydet'),
+          saved&&h('button.btn.small',{onClick:()=>save('')},'Kaldır'))),
+      review&&h('a.link.small',{href:'#/soru/'+q.id},'Soru ayrıntılarını düzenle'));
+  }
+  panel.ontoggle=()=>{if(panel.open)draw()};
+  panel.refresh=(next,name)=>{q=next;subject=name;if(panel.open&&!panel.contains(document.activeElement))draw()};
+  return panel;
+}
+
+
+function questionForm(value, onChange, { subjects, questions, planHints, original }) {
   const set = (patch) => {
     Object.assign(value, patch);
     onChange(value);
@@ -2310,6 +2506,7 @@ function questionForm(value, onChange, { subjects, questions, planHints }) {
     h('label.field', h('span', 'Kaynak'), sourceInput,
       h('datalist', { id: 'source-list' }, sources.map((s) => h('option', { value: s })))),
     today.sources,
+    locationFields(value,set,original),
     h('div.field-row',
       h('div.field', h('span', 'Sınav'), toggleChips(EXAMS, value.exam ?? '', (v) => {
         set({ exam: v });
@@ -3115,7 +3312,7 @@ async function pageList(main, _p, query) {
     drawResults();
   } }, 'Seç');
   const topSlot = h('div');
-  const searchInput = h('input', { type: 'search', placeholder: 'Konu, kaynak, not, etiket ara…', value: search, 'aria-label': 'Ara',
+  const searchInput = h('input', { type: 'search', placeholder: 'Kitap, ünite, test, konu veya soru ara…', value: search, 'aria-label': 'Ara',
     onInput: debounce((e) => {
       search = e.target.value;
       limit = 60;
@@ -3213,9 +3410,15 @@ async function pageList(main, _p, query) {
     );
   }
 
+  function matchesLocation(q, subject, words) {
+    const f=sourceFacts(q);
+    const text=fold([q.topic,q.source,q.note,q.solutionNote,q.tags.join(' '),subject,q.exam,kindLabel(q.kind),
+      f.unit,f.test,f.category,f.page,f.range,f.number && f.number+'. soru'].filter(Boolean).join(' '));
+    return words.every(word=>text.includes(word));
+  }
   const filtered = () => {
     const sMap = new Map(subjects.map((s) => [s.id, s]));
-    const needle = search.trim().toLocaleLowerCase('tr');
+    const words = fold(search).split(/\s+/).filter(Boolean);
     const l = all.filter(
       (q) =>
         (!subjectId || q.subjectId === subjectId) &&
@@ -3224,11 +3427,7 @@ async function pageList(main, _p, query) {
         (!kind || q.kind === kind) &&
         (zone === '' || zoneOf(q) === zone) &&
         (status === 'all' || q.status === status) &&
-        (!needle ||
-          [q.topic, q.source, q.note, q.solutionNote, q.tags.join(' '), sMap.get(q.subjectId)?.name ?? '', q.exam ?? '', kindLabel(q.kind)]
-            .join(' ')
-            .toLocaleLowerCase('tr')
-            .includes(needle)),
+        (!words.length || matchesLocation(q, sMap.get(q.subjectId)?.name, words)),
     );
     return l.sort((a, b) => (sort === 'new' ? b.createdAt - a.createdAt : sort === 'old' ? a.createdAt - b.createdAt : a.nextReviewAt - b.nextReviewAt));
   };
@@ -3324,7 +3523,7 @@ async function pageList(main, _p, query) {
               : h('a.btn.primary', { href: '#/ekle' }, icon('plus', 18), 'Soru ekle'))
         : h('div.grid', list.slice(0, limit).map((q) => {
             const s = sMap.get(q.subjectId);
-            const isSel = selected.has(q.id);
+            const isSel = selected.has(q.id), loc=sourceFacts(q);
             return h('a.qcard' + (isSel ? '.selected' : ''), {
               href: `#/soru/${q.id}`,
               style: { '--z': ZONES[zoneOf(q)].color },
@@ -3341,9 +3540,12 @@ async function pageList(main, _p, query) {
               h('div.qcard-info',
                 h('span.qcard-subject', dot(s?.color), s?.name ?? '—', q.exam && h('span.tag.ex', q.exam)),
                 h('span.qcard-topic', q.topic || h('i.muted', 'konu yok')),
+                (loc.test||loc.number||loc.source) && h('span.q-location',
+                  h('span.grow',loc.test||loc.source),loc.number&&h('b',loc.number+'. soru')),
                 h('span.qcard-meta',
                   q.status === 'solved' ? h('span.tag.ok', 'çözüldü') : 'Tekrar ' + describeNext(q.nextReviewAt),
                   q.kind && h('span.tag', kindLabel(q.kind)),
+                  q.videoUrl && h('span.tag', 'video'),
                   (q.aiSolution || q.solutionNote || q.solutionImageId) && h('span.tag', 'çözümlü'))));
           })),
       list.length > limit && h('button.btn.block', { onClick: () => {
@@ -3538,7 +3740,8 @@ async function pageDetail(main, [id]) {
   const saveSolNote = debounce((v) => updateQuestion(q.id, { solutionNote: v }), 600);
 
   // Bilgiler (değiştikçe kısa gecikmeyle kaydedilir)
-  const form = { subjectId: q.subjectId, topic: q.topic, source: q.source, tags: [...q.tags], note: q.note, difficulty: q.difficulty, exam: q.exam ?? '', kind: q.kind ?? '', answer: q.answer ?? '', myAnswer: q.myAnswer ?? '' };
+  const form = { locationInfo:q.locationInfo || {}, subjectId: q.subjectId, topic: q.topic, source: q.source, tags: [...q.tags], note: q.note, difficulty: q.difficulty, exam: q.exam ?? '', kind: q.kind ?? '', answer: q.answer ?? '', myAnswer: q.myAnswer ?? '' };
+  const locationPanel=sourcePanel(q,subjectOf()?.name);
   const saveForm = debounce(() => updateQuestion(q.id, { ...form, topic: form.topic.trim(), source: form.source.trim(), tags: [...form.tags] }), 600);
   const facts = h('div.facts');
   const drawFacts = () =>
@@ -3561,11 +3764,11 @@ async function pageDetail(main, [id]) {
     }),
     h('div.detail-layout',
       h('div.detail-media', imgBox, photoActions, statusBox, ai),
-      h('div.detail-side',
+      h('div.detail-side', locationPanel,
         h('section.card', h('h2', 'Çözümüm'), solImgBox,
           h('textarea', { rows: 4, value: q.solutionNote, placeholder: "Çözüm notu… (Claude/ChatGPT'den gelen cevabı buraya yapıştırabilirsin)", onInput: (e) => saveSolNote(e.target.value) })),
         h('section.card', h('h2', 'Bilgiler'),
-          questionForm(form, () => saveForm(), { subjects, questions: await allQuestions() }),
+          questionForm(form, () => saveForm(), { subjects, questions: await allQuestions(), original:q }),
           facts))),
   );
 
@@ -3581,6 +3784,7 @@ async function pageDetail(main, [id]) {
     drawStatus();
     drawFacts();
     ai.update(q);
+    locationPanel.refresh(q,subjectOf()?.name);
     if (imgChanged) drawImage();
     if (solChanged) drawSolImg();
   });
@@ -3841,7 +4045,7 @@ async function pageCapture(main, _p, query) {
         lastPhoto = photo;
         buzz();
         toast('Soru kaydedildi');
-        form = { ...form, note: '', tags: [], answer: '', myAnswer: '' };
+        form = { ...form, locationInfo:{...form.locationInfo,number:'',page:''}, note: '', tags: [], answer: '', myAnswer: '' };
         questions = await allQuestions();
         next();
       } catch (e) {
@@ -3889,7 +4093,7 @@ async function pageCapture(main, _p, query) {
       lastPhoto = photo;
       buzz();
       toast(form.answer ? `Soru kaydedildi · cevap ${form.answer}` : 'Soru kaydedildi');
-      form = { ...form, note: '', tags: [], answer: '', myAnswer: '' };
+      form = { ...form, locationInfo:{...form.locationInfo,number:'',page:''}, note: '', tags: [], answer: '', myAnswer: '' };
       questions = await allQuestions();
       quickSaving = false;
       if (alive()) next();
@@ -4094,6 +4298,7 @@ async function reviewSession(root, alive) {
     const hasSolution = !!(q.solutionImageId || q.solutionNote || q.aiSolution);
     let answering = false;
 
+    const locator=sourcePanel(q,subj?.name,true);
     const solutionBox = h('div');
     const reveal = () => {
       if (solutionBox.dataset.open) return;
@@ -4160,46 +4365,49 @@ async function reviewSession(root, alive) {
 
     // Doğru şık kayıtlıysa: optik form baloncuklarından seç, uygulama kontrol etsin
     const verdict = h('p.verdict', { 'aria-live': 'polite' });
-    const skipLink = h('button.link.small', { style: { alignSelf: 'center' }, onClick: () => answer(false) }, 'Bilmiyorum, geç');
+    const skipLink = h('button.link.small', { style: { alignSelf: 'center' }, onClick: () => pick(null,null) }, 'Bilmiyorum, çözümü gör');
     const optRow = h('div.opts', LETTERS.map((L) => h('button.bub', { 'aria-label': `${L} şıkkı`, onClick: (e) => pick(L, e.currentTarget) }, L)));
     const pick = async (L, btn) => {
       if (answering) return;
       answering = true;
       for (const b of optRow.children) b.disabled = true;
       const ok = L === q.answer;
-      btn.classList.add(ok ? 'ok' : 'bad');
+      btn?.classList.add(ok ? 'ok' : 'bad');
       if (!ok) [...optRow.children].find((b) => b.textContent === q.answer)?.classList.add('right');
       verdict.className = 'verdict ' + (ok ? 'ok' : 'bad');
-      fill(verdict, icon(ok ? 'check' : 'x', 18, { stroke: 2.6 }), ok ? 'Doğru' : `Yanlış, doğru cevap ${q.answer}`);
+      fill(verdict, icon(ok ? 'check' : 'x', 18, { stroke: 2.6 }), ok ? 'Doğru' : L ? `Yanlış, doğru cevap ${q.answer}` : `Doğru cevap ${q.answer}`);
       const msg = await record(ok);
-      if (!ok) {
+      if (!ok && L && s.mode==='due') {
         // Son işaretlediğin yanlış şık "benim cevabım" olur (yapay zekâya bununla gider)
         await db.questions.update(q.id, { myAnswer: L, updatedAt: Date.now(), dirty: 1 });
         q.myAnswer = L;
         notify();
       }
-      if (ok) setTimeout(() => advance(msg), 750);
-      else {
-        reveal();
-        const cont = h('button.btn.primary.block.big', { onClick: () => advance(msg) }, 'Devam');
-        skipLink.replaceWith(cont);
-        actions = { reveal, next: () => advance(msg) };
-      }
+      if (!ok) reveal();
+      let moved=false;
+      const next=()=>{if(!moved){moved=true;advance(msg)}};
+      const cont=h('button.btn.primary.block.big',{onClick:next},s.idx===s.ids.length?'Sonucu gör':'Devam');
+      skipLink.replaceWith(cont);
+      actions={reveal,next};
+      if(ok && !locator.open && !solutionBox.dataset.open) setTimeout(()=>{
+        if(!locator.open&&!solutionBox.dataset.open)next();
+      },950);
     };
     actions = q.answer
-      ? { reveal, answer: (k) => !k && answer(false), pick: (L) => pick(L, [...optRow.children].find((b) => b.textContent === L)) }
+      ? { reveal, answer: (k) => !k && pick(null,null), pick: (L) => pick(L, [...optRow.children].find((b) => b.textContent === L)) }
       : { reveal, answer };
 
-    fill(root, 
+    fill(root,
       topbar(`${s.mode === 'practice' ? 'Serbest çalışma' : 'Tekrar'} ${s.idx + 1}/${s.ids.length}`, {
         right: h('button.btn.small', { onClick: endSession }, 'Bitir'),
       }),
       h('div.progress', { role: 'progressbar', 'aria-valuemin': '0', 'aria-valuemax': String(s.ids.length), 'aria-valuenow': String(s.idx) },
         h('div', { style: { width: `${(s.idx / s.ids.length) * 100}%` } })),
       s.mode === 'practice' && h('p.practice-note', 'Serbest çalışma: cevapların tekrar takvimini değiştirmez.'),
-      h('p.review-meta', dot(subj?.color), subj?.name ?? '', q.topic && h('span', '· ' + q.topic), q.source && h('span.muted', '· ' + q.source),
+      h('p.review-meta', dot(subj?.color), subj?.name ?? '',
         q.exam && h('span.tag.ex', q.exam), q.kind && h('span.tag', kindLabel(q.kind)),
         h('span.tag', { style: { color: ZONES[zoneOf(q)].color, borderColor: ZONES[zoneOf(q)].color } }, ZONES[zoneOf(q)].name)),
+      h('div.study-layout', h('div.study-media',
       qImg ?? h('div.question-img.placeholder', 'Fotoğraf bu cihazda yok'),
       qImg && h('div.rot-row', rotateButtons(() => q.id, async (imageId) => {
         q.imageId = imageId;
@@ -4209,13 +4417,13 @@ async function reviewSession(root, alive) {
           qImg.src = u;
         }
       }, { small: true })),
-      q.note && h('p.muted.small', 'Notun: ' + q.note),
+      ), h('div.study-controls',locator,
       solutionBox,
       q.answer
         ? h('div.sticky-actions.col', verdict, optRow, skipLink)
         : h('div.sticky-actions',
             h('button.btn.danger.grow', { onClick: () => answer(false) }, icon('x', 18, { stroke: 2.4 }), 'Bilemedim'),
-            h('button.btn.primary.grow', { onClick: () => answer(true) }, icon('check', 18, { stroke: 2.4 }), 'Bildim')),
+            h('button.btn.primary.grow', { onClick: () => answer(true) }, icon('check', 18, { stroke: 2.4 }), 'Bildim')))),
     );
   }
 
@@ -4249,7 +4457,7 @@ async function reviewSession(root, alive) {
 
   // Tablet/klavye: boşluk = çözümü göster, ← / 1 = bilemedim, → / 2 = bildim, A–E = şık
   const onKey = (e) => {
-    if (!actions || e.target.closest?.('input, textarea, select') || document.querySelector('.viewer, .sheet-wrap')) return;
+    if (!actions || e.target.closest?.('input, textarea, select, summary, .loc, button, a') || document.querySelector('.viewer, .sheet-wrap')) return;
     if (actions.next && (e.key === 'Enter' || e.key === ' ')) {
       e.preventDefault();
       actions.next();
