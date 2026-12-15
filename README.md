@@ -14,6 +14,13 @@ Telefona ve tablete **uygulama gibi yüklenen** bir PWA'dır. Mağaza yok, ücre
 - Telefon ↔ tablet senkronu (Supabase ücretsiz)
 - ZIP yedek / geri yükleme, internetsiz çalışma
 
+## Makoç üzerinden video çözüm bulma
+
+1. Makoç'taki görevden fotoğrafla veya kitaplıktan aktardığın soruyu **Tekrar** ekranında aç.
+2. **Kaynak ve video çözüm** paneline dokun. Mevcutsa ünite, konu, test, sayfa, soru numarası ve testteki toplam soru sayısı burada görünür. Eksik bilgileri soru ayrıntılarından tamamlayabilirsin.
+3. Bu cihazdaki Makoç kitaplığında eşleşen kitap yüklüyse **Karekod bul** ile testin ilk, son ve ilgili soru sayfalarını tara. Tarama [jsQR](https://github.com/cozmo/jsQR) ile cihazda yapılır.
+4. Bağlantıyı kontrol et ve **Bu soruya kaydet** seçeneğini kullan. Yayınevinin karekodu tüm testin çözümünü açabilir. Dilersen **YouTube’da ara** seçeneğini kullan veya kendi video adresini ekle.
+
 ## Maliyet: 0 TL
 | Hizmet | Neden ücretsiz |
 |---|---|
