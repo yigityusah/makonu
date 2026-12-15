@@ -21,6 +21,12 @@ Telefona ve tablete **uygulama gibi yüklenen** bir PWA'dır. Mağaza yok, ücre
 3. Bu cihazdaki Makoç kitaplığında eşleşen kitap yüklüyse **Karekod bul** ile testin ilk, son ve ilgili soru sayfalarını tara. Tarama [jsQR](https://github.com/cozmo/jsQR) ile cihazda yapılır.
 4. Bağlantıyı kontrol et ve **Bu soruya kaydet** seçeneğini kullan. Yayınevinin karekodu tüm testin çözümünü açabilir. Dilersen **YouTube’da ara** seçeneğini kullan veya kendi video adresini ekle.
 
+### Orijinal AYT Fizik 2027
+
+Makoç, bu kitaptan kırptığı sorularda tanıdığı pembe cevap dairesini normal şık harfiyle değiştirir. Tek işaret bulduğunda mevcut bir cevap yoksa **Doğru** alanını doldurur. Aktarımı onaylamadan önce kırpmayı ve şıkkı kontrol edebilirsin.
+
+Eski aktarımlarda Makonu aynı düzeltmeyi fotoğrafı gösterirken ve PDF oluştururken uygular. Orijinal dosya korunur. Farklı baskı, kısmen kesilmiş daire veya elle eklenen fotoğraflarda otomatik tanıma çalışmayabilir.
+
 ## Maliyet: 0 TL
 | Hizmet | Neden ücretsiz |
 |---|---|
