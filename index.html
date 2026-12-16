@@ -2972,23 +2972,36 @@ async function shareOrDownload(blob, name, type) {
   }
   downloadBlob(blob, name);
 }
-/** Tüm veriyi tek bir ZIP dosyasına yedekler (buluttan bağımsız güvence). */
+/** Eksik görseller varsa ZIP oluşturmadan önce kullanıcıya sor. */
 async function exportBackup(onProgress) {
   await loadScript('vendor/jszip.min.js');
   const zip = new JSZip();
   const questions = await allQuestions();
   const subjects = await db.subjects.where('deleted').equals(0).toArray();
-  zip.file('data.json', JSON.stringify({ app: 'makonu', version: 1, exportedAt: new Date().toISOString(), questions, subjects }, null, 1));
-  const ids = questions.flatMap((q) => [q.imageId, q.solutionImageId].filter(Boolean));
+  const ids = [...new Set(questions.flatMap((q) => [q.imageId, q.solutionImageId].filter(Boolean)))];
   const folder = zip.folder('images');
+  let missing = questions.filter((q) => !q.imageId).length;
   let i = 0;
   for (const id of ids) {
     const img = await db.images.get(id);
-    if (img) folder.file(id, img.blob);
+    if (img?.blob?.size > 0) folder.file(id, img.blob);
+    else missing++;
     if (++i % 20 === 0) onProgress?.(`Fotoğraflar: ${i}/${ids.length}`);
   }
+  if (missing) {
+    const proceed = await ask({
+      title: `${missing} fotoğraf yedeğe eklenemiyor`,
+      body: 'Bazı soru veya çözüm fotoğrafları bu cihazda eksik. Devam edersen soru kayıtları ve mevcut fotoğraflar kaydedilecek. Tam yedek için fotoğrafların bulunduğu cihazdan tekrar dene.',
+      confirm: 'Eksik yedek al',
+      danger: true,
+    });
+    if (!proceed) return null;
+  }
+  const exportedAt = new Date().toISOString();
+  zip.file('data.json', JSON.stringify({ app: 'makonu', version: 1, exportedAt, questions, subjects }, null, 1));
   onProgress?.('Sıkıştırılıyor…');
-  return zip.generateAsync({ type: 'blob', compression: 'STORE' });
+  const blob = await zip.generateAsync({ type: 'blob', compression: 'STORE' });
+  return { blob, name: `makonu-yedek-${exportedAt.slice(0, 10)}${missing ? '-eksik' : ''}.zip` };
 }
 async function importBackup(file) {
   await loadScript('vendor/jszip.min.js');
@@ -4896,18 +4909,23 @@ async function pageSettings(main, _p, query) {
       backupMsg.textContent = '';
     }
   };
-  const backupName = () => `makonu-yedek-${new Date().toISOString().slice(0, 10)}.zip`;
+  const saveBackup = (share) => withBusy('Hazırlanıyor…', async () => {
+    const backup = await exportBackup((m) => (backupMsg.textContent = m));
+    if (!backup) return;
+    if (share) await shareOrDownload(backup.blob, backup.name, 'application/zip');
+    else downloadBlob(backup.blob, backup.name);
+  });
   const restoreInput = h('input', { type: 'file', accept: '.zip,application/zip', 'aria-label': 'Yedek dosyası seç', onChange: (e) => {
     const f = e.target.files?.[0];
     e.target.value = '';
     if (f) withBusy('Geri yükleniyor…', async () => toast(`${await importBackup(f)} soru geri yüklendi`));
   } });
   backupBtns.push(
-    h('button.btn.small.primary', { onClick: () => withBusy('Hazırlanıyor…', async () => shareOrDownload(await exportBackup((m) => (backupMsg.textContent = m)), backupName(), 'application/zip')) }, icon('share', 16), 'Yedeği paylaş'),
-    h('button.btn.small', { onClick: () => withBusy('Hazırlanıyor…', async () => downloadBlob(await exportBackup((m) => (backupMsg.textContent = m)), backupName())) }, icon('download', 16), 'İndir'),
+    h('button.btn.small.primary', { onClick: () => saveBackup(true) }, icon('share', 16), 'Yedeği paylaş'),
+    h('button.btn.small', { onClick: () => saveBackup(false) }, icon('download', 16), 'İndir'),
     restoreInput,
   );
-  const backupSec = section('Yedek', "Tüm soruları ve fotoğrafları tek bir dosyaya kaydet. Drive'a ya da bilgisayara koyarsan telefon değişse bile kaybolmaz.",
+  const backupSec = section('Yedek', "Sorularını ve bu cihazdaki fotoğrafları bir ZIP dosyasına kaydet. Eksik fotoğraf varsa yedek almadan önce seni uyarırız.",
     h('div.add-row.compact', backupBtns[0], backupBtns[1], h('label.btn.small.file-btn', icon('upload', 16), 'Geri yükle', restoreInput)),
     backupMsg);
 
