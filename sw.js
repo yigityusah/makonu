@@ -2,7 +2,7 @@
    Sayfa (index.html) her açılışta önce internetten alınır, böylece güncellemeler hemen gelir;
    internet yoksa önbellekteki sürüm açılır. Kütüphaneler ve yazı tipleri önbellekten gelir.
    vendor/ veya fonts/ içindeki bir dosya değişirse VERSION'ı artır. */
-const VERSION = 'makonu-v2.4';
+const VERSION = 'makonu-v2.5';
 const SHARE_CACHE = 'makonu-shared';
 const INDEX = './index.html';
 const SHELL = [
@@ -17,6 +17,7 @@ const SHELL = [
   './maskable-icon-512x512.png',
   './apple-touch-icon-180x180.png',
   './vendor/dexie.min.js',
+  './vendor/kamera.js',
   './vendor/jsQR.js',
   './vendor/cropper.min.js',
   './vendor/cropper.min.css',
